@@ -2,12 +2,10 @@
 <resources>
   <string name="app_name">Slimo</string>
   <color name="icon">#0f8f7e</color>
-  <color name="brand">#0b7a6b</color>
+  <color name="page">#fbfdfc</color>
   <style name="App" parent="@android:style/Theme.DeviceDefault.DayNight">
     <item name="android:windowNoTitle">true</item>
     <item name="android:windowActionBar">false</item>
-    <item name="android:windowBackground">@color/brand</item>
-    <item name="android:windowLightStatusBar">false</item>
-    <item name="android:windowLightNavigationBar">false</item>
+    <item name="android:windowBackground">@color/page</item>
   </style>
 </resources>

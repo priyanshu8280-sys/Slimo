@@ -2,6 +2,7 @@ package com.slimo.compressor;
 
 import android.app.Activity;
 import android.content.*;
+import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.*;
@@ -26,7 +27,6 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         frame = new FrameLayout(this);
-        frame.setBackgroundColor(getColor(R.color.brand));
         frame.setOnApplyWindowInsetsListener((v, in) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
@@ -37,12 +37,25 @@ public class MainActivity extends Activity {
             return in.consumeSystemWindowInsets();
         });
         setContentView(frame);
+        paint();
         openPage();
     }
 
+    /** Matches the frame and the status bar icons to light or dark, without restarting and losing the list. */
+    private void paint() {
+        frame.setBackgroundColor(getColor(R.color.page));
+        if (web != null) web.setBackgroundColor(getColor(R.color.page));
+        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        getWindow().setStatusBarColor(getColor(R.color.page));
+        getWindow().setNavigationBarColor(getColor(R.color.page));
+        getWindow().getDecorView().setSystemUiVisibility(night ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+    }
+
+    @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); paint(); }
+
     private void openPage() {
         web = new WebView(this);
-        web.setBackgroundColor(getColor(R.color.brand));
+        web.setBackgroundColor(getColor(R.color.page));
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true); // remembers the chosen quality
@@ -134,7 +147,6 @@ public class MainActivity extends Activity {
                 v.put(MediaStore.Downloads.IS_PENDING, 0);
                 getContentResolver().update(uri, v, null, null);
                 uri = null;
-                toast("Saved in Downloads");
                 return true;
             } catch (Exception e) { cancel(); return false; }
         }

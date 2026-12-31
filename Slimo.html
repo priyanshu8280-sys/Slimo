@@ -3,153 +3,191 @@
 <head>
 <meta charset="utf-8">
 <title>Slimo file compressor</title>
-<meta name="claude:search" content="Slimo is a file compressor for images and PDFs. Drop in JPEG, PNG, WebP, BMP or PDF files; it detects each type by itself, makes the file smaller, checks the result against the original, and offers a before and after view and downloads. Green and white layout with a large drop area. Also known as an image optimizer, photo shrinker or PDF size reducer.">
+<meta name="claude:search" content="Slimo is a file compressor for images and PDFs. Pick JPEG, PNG, WebP, BMP or PDF files; it detects each type by itself, makes a smaller copy, checks it against the original, and offers a before and after view and saving. Plain phone-app look, white or dark with a green accent. Also known as an image optimizer, photo shrinker or PDF size reducer.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHRpdGxlPlNsaW1vPC90aXRsZT4KICA8IS0tIEEgcGFnZSBmb2xkaW5nIGZsYXQgbGlrZSBhbiBhY2NvcmRpb246IGVhY2ggZm9sZCBpcyB0aGlubmVyIHRoYW4gdGhlIG9uZSBhYm92ZS4gLS0+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwZjhmN2UiLz4KICA8cGF0aCBmaWxsPSIjZmZmIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0xMCw4SDQyTDQ0LDE2SDUwTDU0LDI3SDE2Wk0xOCwxM0wxOSwxNS42SDM2LjlMMzYsMTNaTTIwLDE5TDIxLDIxLjZINDUuOUw0NSwxOVpNMTAsMzlINDhMNTQsNDYuNUgxNlpNMTAsNTEuNUg0OEw1NCw1NUgxNloiLz4KICA8cGF0aCBmaWxsPSIjOWZlM2Q4IiBkPSJNNDIsOEw0NCwxNkg1MFpNMTYsMjdINTRMNDgsMzlIMTBaTTE2LDQ2LjVINTRMNDgsNTEuNUgxMFoiLz4KPC9zdmc+Cg==">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:wght@500&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1513);--ink:light-dark(#0f1a18,#eef6f4);--soft:light-dark(#50625e,#a3b8b3);--line:light-dark(#d2e2de,#26403b);--tint:light-dark(#e6f5f2,#142b27);--accent:light-dark(#0b7a6b,#6fd6c5);--on:light-dark(#fff,#0b1513);--field:light-dark(#0b7a6b,#0a5f54);--bad:light-dark(#b3261e,#ff9d94)}
+/* Same family as Grido: system type, neutral surfaces, one green, big rounded primary action. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfdfc,#141a1a);--ink:light-dark(#141a1a,#eef4f2);--dim:light-dark(#55625f,#a8b5b2);--soft:light-dark(#e9efed,#232c2b);--line:light-dark(#141a1a1a,#eef4f21f);--accent:light-dark(#0b7a6b,#8fd3c9);--on:light-dark(#fff,#06312d);--tint:light-dark(#cdeee8,#1d4f4a);--ontint:light-dark(#052b28,#cdeee8);--bad:light-dark(#b3261e,#ffb4ab);--out:cubic-bezier(.16,1,.3,1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,p,ul,fieldset{margin:0;padding:0;border:0}
-h1,h2{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.08;text-wrap:balance}
-h1{font-size:clamp(34px,5vw,52px)}h2{font-size:28px}
-.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}
-.wrap{max-width:1160px;margin:auto}
-header{background:var(--field);color:#fff}
-header .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,56px);align-items:center}
-.brand{display:flex;align-items:center;gap:14px;margin-bottom:24px;font-size:28px;font-weight:600;line-height:1}
-.brand img{border-radius:14px;box-shadow:0 0 0 2px #ffffffb3}
-.intro h1+p{margin-top:16px;max-width:40ch;color:#e0f5f1}
-#drop{display:grid;justify-items:center;gap:12px;padding:20px 20px 24px;border:2px dashed #8fdccf;border-radius:10px;cursor:pointer;text-align:center;transition:background .15s}
-#drop:hover,body.over #drop{background:#ffffff1f;border-color:#fff}
-#drop:focus-within{outline:3px solid #fff;outline-offset:3px}
-#drop svg{width:min(100%,300px)}
-#drop input{position:absolute;width:1px;height:1px;opacity:0}
-.cta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center}
-.cta b{background:#fff;color:#0b7a6b;font-weight:600;padding:10px 20px;border-radius:6px}
-#drop small{font-size:14px;color:#e0f5f1}
-.paper{fill:#fff}.fold{fill:#9fe3d8}.line{stroke:#6cc3b5;stroke-width:5;fill:none}.sky{fill:#cdeee8}.sun{fill:#fff}.far{fill:#4db3a3}.near{fill:#0b6a5d}.plate{fill:#063c35}.edge{fill:#3fae9d}.shade{fill:#063c3555}
-.photo,.sheet{transition:transform .25s;transform-origin:160px 146px}
-#drop:hover :is(.photo,.sheet),body.over :is(.photo,.sheet){transform:scaleY(.86)}
-#options{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px clamp(20px,4vw,56px);padding-bottom:28px;border-bottom:1px solid var(--line)}
-legend{font-weight:600;padding:0;margin-bottom:8px}
-.seg{display:grid;grid-template-columns:repeat(4,auto);border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.seg input{position:absolute;opacity:0}
-.seg label{display:grid;place-items:center;min-height:44px;padding:0 6px;cursor:pointer;font-size:15px}
-.seg label+input+label{border-left:1px solid var(--line)}
-.seg label:hover{background:var(--tint)}
-.seg input:checked+label{background:var(--accent);color:var(--on);font-weight:600}
-.seg input:focus-visible+label{outline:3px solid var(--ink);outline-offset:-3px}
-#hint{margin-top:10px;font-size:15px;color:var(--soft)}
-.checks{display:grid;align-content:start;gap:4px}
-@media(min-width:721px){.checks{padding-top:32px}}
-.checks label{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}
-.checks input{flex:none;width:20px;height:20px;accent-color:var(--accent)}
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:28px 0 12px}
-#total{flex:1 1 200px;color:var(--soft)}
-.acts{display:flex;flex-wrap:wrap;gap:8px}
-button{font:500 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
-button:hover{border-color:var(--accent)}
-button.main{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
-button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-#empty{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:24px;background:var(--tint);border-radius:8px}
-#error{color:var(--bad);padding-bottom:10px}
-ul{list-style:none}
-li{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr) 344px;gap:12px 28px;align-items:center;padding:18px 0;border-top:1px solid var(--line)}
-.name{font-weight:600;overflow-wrap:anywhere}
-.type{display:inline-block;font-size:13px;font-weight:600;color:var(--accent);background:var(--tint);border-radius:4px;padding:1px 8px;margin-right:8px}
-.note{font-size:14px;color:var(--soft);margin-top:4px}
-li.bad .note{color:var(--bad)}
-.size{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums;font-size:15px}
-.size b{font:500 28px/1 Spectral,Georgia,serif;color:var(--accent)}
-.track{height:12px;background:var(--tint);margin-top:8px;border-radius:2px;overflow:hidden}
-.track i{display:block;height:100%;background:var(--accent);transition:width .4s}
-.busy .track i{width:30%;animation:go 1.2s infinite ease-in-out alternate}
-@keyframes go{to{margin-left:70%}}
-li .acts{justify-content:flex-end}
-dialog{width:min(1160px,96vw);height:92vh;height:92dvh;max-width:none;max-height:none;padding:0;border:0;border-radius:10px;background:var(--bg);color:var(--ink)}
-dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
-dialog::backdrop{background:#0b1513cc}
-.vbar,.vfoot{display:flex;gap:10px;align-items:center;padding:12px 16px}
-.vbar h2{flex:1;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vfoot{font-size:14px;font-variant-numeric:tabular-nums}
-.vfoot input{flex:1;height:44px;accent-color:var(--accent)}
-#stage{overflow:auto;background:var(--tint);display:grid}
-#pair{position:relative;margin:auto;line-height:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/24px system-ui,Roboto,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,p,ul,figure,hr{margin:0;padding:0;border:0;font-weight:500}p{font-weight:400}ul{list-style:none}
+main{max-width:1040px;min-height:100vh;min-height:100dvh;margin:auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column}
+#pick{position:absolute;width:1px;height:1px;opacity:0}
+.i{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+small{display:block;font-size:14px;line-height:20px;font-weight:400;color:var(--dim)}
+
+/* controls */
+button,.tonal,.primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:24px;background:none;color:var(--ink);font:500 16px/24px system-ui,Roboto,"Segoe UI",sans-serif;cursor:pointer;user-select:none;transition:background-color .15s,transform .15s var(--out)}
+button:hover{background:var(--soft)}
+.tonal{background:var(--tint);color:var(--ontint)}
+.primary,.primary:hover{background:var(--accent);color:var(--on)}
+.primary{min-height:60px;border-radius:30px;font-size:18px;width:100%}
+:is(button,.tonal,.primary):active{transform:scale(.98)}
+.ic{width:48px;padding:0;color:var(--dim)}
+:focus-visible,#pick:focus-visible~main .primary,#pick:focus-visible~main .tonal{outline:3px solid var(--accent);outline-offset:3px}
+
+/* home */
+#home{display:grid;gap:24px;padding:24px 0 8px}
+.lead{display:grid;gap:4px}
+h1{display:flex;align-items:center;gap:12px;font-size:38px;line-height:48px;letter-spacing:-.01em}
+h1 img{border-radius:12px}
+.lead p{padding:4px 0 20px;color:var(--dim);max-width:44ch}
+.lead small{padding:8px 0 0;text-align:center}
+#proof{display:grid;gap:20px;align-content:center;padding:24px;border-radius:28px;background:var(--tint);color:var(--ontint)}
+#proof div{display:grid;grid-template-columns:1fr auto;gap:8px 16px;font-variant-numeric:tabular-nums}
+#proof b{font-weight:500}
+#proof i{grid-column:1/-1;height:20px;border-radius:6px;background:light-dark(#0b7a6b26,#8fd3c926);overflow:hidden}
+#proof u{display:block;height:100%;border-radius:6px;background:var(--accent);transform:scaleX(var(--to));transform-origin:left;animation:shrink 1.1s .35s var(--out) backwards}
+#proof figcaption{font-size:14px;line-height:20px;opacity:.8}
+@keyframes shrink{from{transform:none}}
+
+/* files */
+#top{display:flex;align-items:center;gap:12px;padding:8px 0;position:sticky;top:0;z-index:2;background:var(--bg)}
+#top img{border-radius:9px}#top strong{flex:1;font-size:20px;font-weight:500}
+#clear{color:var(--dim)}
+#total{padding:16px 0 12px}
+#total h2{font-size:34px;line-height:40px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+#total span{color:var(--dim);font-variant-numeric:tabular-nums}
+#list li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:0 16px;align-items:start;padding:12px 0;overflow:clip;animation:rise .48s var(--out) backwards}
+#list li+li{border-top:1px solid var(--line)}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+@keyframes fade{from{opacity:0}}
+.thumb{position:relative;display:grid;place-items:center;width:72px;height:72px;min-height:0;padding:0;border-radius:14px;background:var(--soft);color:var(--dim);font-size:14px;overflow:hidden}
+.thumb:disabled{cursor:default;transform:none}
+.thumb canvas{position:absolute;inset:0;width:100%;height:100%;animation:fade .3s}
+.name{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sizes{font-variant-numeric:tabular-nums;font-size:15px}
+.note{font-size:14px;line-height:20px;color:var(--dim)}
+.bad .note{color:var(--bad)}
+.track{height:6px;margin:8px 0 4px;border-radius:3px;background:var(--soft);overflow:hidden}
+.track i{display:block;height:100%;border-radius:3px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .6s var(--out)}
+.end{display:grid;justify-items:end}
+.pct{font-size:20px;line-height:24px;font-weight:500;color:var(--accent);font-variant-numeric:tabular-nums;padding:0 12px 0 0}
+.end .ic{margin-top:-4px}
+.acts{display:flex;gap:4px;margin:4px 0 -4px -16px}
+.acts button{color:var(--accent);padding:0 16px;min-height:44px;font-size:15px}
+.acts .i{width:20px;height:20px}
+
+/* quality */
+#options{padding:16px 0 24px}
+summary{display:flex;align-items:center;gap:8px;min-height:56px;cursor:pointer;list-style:none;border-radius:12px}
+summary::-webkit-details-marker{display:none}
+summary span{flex:1;font-size:20px;line-height:28px;font-weight:500}
+summary output{color:var(--dim)}
+summary .i{color:var(--dim);transition:transform .2s var(--out)}
+details[open] summary .i{transform:rotate(180deg)}
+details[open] summary output{visibility:hidden}
+details label{display:flex;align-items:center;gap:16px;min-height:64px;padding:8px 0;cursor:pointer}
+details label>span{flex:1;font-weight:500}
+details hr{height:1px;margin:8px 0;background:var(--line)}
+input[type=radio],input[role=switch]{appearance:none;flex:none;margin:0;cursor:pointer;transition:background-color .15s,border-color .15s}
+input[type=radio]{width:24px;height:24px;border:2px solid var(--dim);border-radius:50%;display:grid;place-items:center}
+input[type=radio]:checked{border-color:var(--accent)}
+input[type=radio]::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--accent);transform:scale(0);transition:transform .2s var(--out)}
+input[type=radio]:checked::after{transform:none}
+input[role=switch]{width:52px;height:32px;padding:6px;border-radius:16px;background:var(--soft);box-shadow:inset 0 0 0 2px var(--dim)}
+input[role=switch]::after{content:"";display:block;width:20px;height:20px;border-radius:50%;background:var(--dim);transition:transform .2s var(--out),background-color .15s}
+input[role=switch]:checked{background:var(--accent);box-shadow:none}
+input[role=switch]:checked::after{background:var(--on);transform:translateX(20px)}
+
+#dock{position:sticky;bottom:0;z-index:2;margin-top:auto;padding:12px 0 max(16px,env(safe-area-inset-bottom,0px));background:var(--bg)}
+button:disabled{cursor:default}#all:disabled{background:var(--soft);color:var(--dim)}
+#toast{position:fixed;z-index:5;left:50%;bottom:104px;translate:-50% 0;width:max-content;max-width:calc(100vw - 32px);padding:14px 20px;border-radius:12px;background:light-dark(#141a1a,#eef4f2);color:light-dark(#eef4f2,#141a1a);font-size:15px;line-height:20px;animation:fade .2s}
+#toast.bad{background:var(--bad);color:light-dark(#fff,#410e0b)}
+#over{position:fixed;inset:12px;z-index:4;display:none;place-items:center;border-radius:28px;background:var(--tint);color:var(--ontint);font-size:26px;font-weight:500;pointer-events:none}
+.over #over{display:grid}
+
+/* before and after: dark like a photo viewer, in both themes */
+dialog{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0c100f;color:#eef4f2;color-scheme:dark}
+dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;animation:fade .2s}
+dialog button{color:#eef4f2}dialog button:hover{background:#ffffff1a}
+.vbar{display:flex;align-items:center;gap:4px;padding:8px}
+.vbar h2{flex:1;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage{overflow:auto;display:grid}
+#pair{position:relative;margin:auto;line-height:0;cursor:ew-resize}
 #pair img{display:block;max-width:none}
 #v-old{position:absolute;inset:0;width:100%;height:100%}
-#split{position:absolute;inset-block:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px #0b7a6b}
-@media(max-width:720px){
-header .wrap,#options{grid-template-columns:minmax(0,1fr)}
-#drop svg{width:min(70%,240px)}
+#split{position:absolute;inset-block:0;width:2px;margin-left:-1px;background:#fff}
+.vfoot{width:min(100%,720px);margin:auto;padding:12px 24px 20px}
+.vfoot div{display:flex;justify-content:space-between;font-size:14px;line-height:20px;color:#a8b5b2}
+.vfoot span:last-child{text-align:right}
+.vfoot b{display:block;font-size:18px;line-height:24px;font-weight:500;color:#eef4f2;font-variant-numeric:tabular-nums}
+.vfoot input{width:100%;height:44px;margin:0;accent-color:#8fd3c9}
 
-.vfoot{flex-wrap:wrap;justify-content:space-between}.vfoot input{order:3;flex:1 0 100%}
+@media(min-width:760px){
+main{padding-inline:32px}
+#home{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center;padding:56px 0 24px}
+#proof{min-height:292px;padding:32px;gap:28px}#proof i{height:28px;border-radius:8px}#proof u{border-radius:8px}
+.lead small{text-align:left}
+details[open]{display:block}
+#dock{display:flex;justify-content:flex-end}#all{width:auto;min-width:280px}
 }
-@media(max-width:960px){li{grid-template-columns:minmax(0,1fr)}li .acts{justify-content:flex-start}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<header class="band">
-  <div class="wrap">
-    <div class="intro">
-      <p class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHRpdGxlPlNsaW1vPC90aXRsZT4KICA8IS0tIEEgcGFnZSBmb2xkaW5nIGZsYXQgbGlrZSBhbiBhY2NvcmRpb246IGVhY2ggZm9sZCBpcyB0aGlubmVyIHRoYW4gdGhlIG9uZSBhYm92ZS4gLS0+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwZjhmN2UiLz4KICA8cGF0aCBmaWxsPSIjZmZmIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0xMCw4SDQyTDQ0LDE2SDUwTDU0LDI3SDE2Wk0xOCwxM0wxOSwxNS42SDM2LjlMMzYsMTNaTTIwLDE5TDIxLDIxLjZINDUuOUw0NSwxOVpNMTAsMzlINDhMNTQsNDYuNUgxNlpNMTAsNTEuNUg0OEw1NCw1NUgxNloiLz4KICA8cGF0aCBmaWxsPSIjOWZlM2Q4IiBkPSJNNDIsOEw0NCwxNkg1MFpNMTYsMjdINTRMNDgsMzlIMTBaTTE2LDQ2LjVINTRMNDgsNTEuNUgxMFoiLz4KPC9zdmc+Cg==" alt="" width="64" height="64">Slimo</p>
-      <h1>Compress images and PDFs</h1>
-      <p>Add any file. The type is detected for you, and a smaller version is only kept if it still looks like the original.</p>
+<svg hidden>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+</svg>
+<input id="pick" type="file" multiple accept="image/*,.pdf,application/pdf" aria-label="Choose photos or PDFs">
+
+<main>
+  <header id="top" hidden>
+    <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHRpdGxlPlNsaW1vPC90aXRsZT4KICA8IS0tIEEgcGFnZSBmb2xkaW5nIGZsYXQgbGlrZSBhbiBhY2NvcmRpb246IGVhY2ggZm9sZCBpcyB0aGlubmVyIHRoYW4gdGhlIG9uZSBhYm92ZS4gLS0+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwZjhmN2UiLz4KICA8cGF0aCBmaWxsPSIjZmZmIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0xMCw4SDQyTDQ0LDE2SDUwTDU0LDI3SDE2Wk0xOCwxM0wxOSwxNS42SDM2LjlMMzYsMTNaTTIwLDE5TDIxLDIxLjZINDUuOUw0NSwxOVpNMTAsMzlINDhMNTQsNDYuNUgxNlpNMTAsNTEuNUg0OEw1NCw1NUgxNloiLz4KICA8cGF0aCBmaWxsPSIjOWZlM2Q4IiBkPSJNNDIsOEw0NCwxNkg1MFpNMTYsMjdINTRMNDgsMzlIMTBaTTE2LDQ2LjVINTRMNDgsNTEuNUgxMFoiLz4KPC9zdmc+Cg==" alt="" width="36" height="36"><strong>Slimo</strong>
+    <button id="clear" type="button">Clear</button>
+    <label for="pick" class="tonal"><svg class="i"><use href="#i-add"/></svg>Add</label>
+  </header>
+
+  <section id="home">
+    <div class="lead">
+      <h1><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHRpdGxlPlNsaW1vPC90aXRsZT4KICA8IS0tIEEgcGFnZSBmb2xkaW5nIGZsYXQgbGlrZSBhbiBhY2NvcmRpb246IGVhY2ggZm9sZCBpcyB0aGlubmVyIHRoYW4gdGhlIG9uZSBhYm92ZS4gLS0+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwZjhmN2UiLz4KICA8cGF0aCBmaWxsPSIjZmZmIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0xMCw4SDQyTDQ0LDE2SDUwTDU0LDI3SDE2Wk0xOCwxM0wxOSwxNS42SDM2LjlMMzYsMTNaTTIwLDE5TDIxLDIxLjZINDUuOUw0NSwxOVpNMTAsMzlINDhMNTQsNDYuNUgxNlpNMTAsNTEuNUg0OEw1NCw1NUgxNloiLz4KICA8cGF0aCBmaWxsPSIjOWZlM2Q4IiBkPSJNNDIsOEw0NCwxNkg1MFpNMTYsMjdINTRMNDgsMzlIMTBaTTE2LDQ2LjVINTRMNDgsNTEuNUgxMFoiLz4KPC9zdmc+Cg==" alt="" width="48" height="48">Slimo</h1>
+      <p>Pick photos or PDFs and get smaller copies that look the same. Your originals stay as they are.</p>
+      <label for="pick" class="primary">Choose files</label>
+      <small>Works offline. Files never leave this device.<span id="drop-hint"> You can also drop or paste them here.</span></small>
     </div>
-    <label id="drop" for="pick">
-      <svg viewBox="0 0 320 190" aria-hidden="true">
-        <path class="shade" d="M52 166h226l-14 12H66z"/>
-        <g class="sheet"><path class="paper" d="M70 22h82l24 24v98H70z"/><path class="fold" d="M152 22v24h24z"/><path class="line" d="M86 62h60M86 78h74M86 94h74M86 110h46"/></g>
-        <g class="photo"><path class="paper" d="M150 56h110v88H150z"/><path class="sky" d="M158 64h94v72h-94z"/><circle class="sun" cx="230" cy="84" r="9"/><path class="far" d="M158 122l26-30 22 24 14-12 32 28v4h-94z"/><path class="near" d="M158 136v-8c24-12 58-12 94 0v8z"/></g>
-        <path class="plate" d="M44 146h232v20H44z"/><path class="edge" d="M44 146h232v4H44z"/>
-      </svg>
-      <span class="cta"><b>Choose files</b><span>or drop or paste them here</span></span>
-      <small>JPEG, PNG, WebP, BMP and PDF. Files stay on this device.</small>
-      <input id="pick" type="file" multiple accept="image/*,.pdf,application/pdf">
-    </label>
-  </div>
-</header>
+    <figure id="proof">
+      <div><b>Photo</b><span>2.54 MB → 886 KB</span><i><u style="--to:.349"></u></i></div>
+      <div><b>PDF with photos</b><span>2.87 MB → 502 KB</span><i><u style="--to:.175"></u></i></div>
+      <figcaption>Two of our test files at Balanced quality</figcaption>
+    </figure>
+  </section>
 
-<main class="band">
-  <div class="wrap">
-    <form id="options">
-      <fieldset>
-        <legend>Quality</legend>
-        <div class="seg">
-          <input type="radio" name="level" id="l-exact" value="exact"><label for="l-exact">Exact</label>
-          <input type="radio" name="level" id="l-high" value="high"><label for="l-high">High</label>
-          <input type="radio" name="level" id="l-balanced" value="balanced" checked><label for="l-balanced">Balanced</label>
-          <input type="radio" name="level" id="l-small" value="small"><label for="l-small">Smallest</label>
-        </div>
-        <p id="hint"></p>
-      </fieldset>
-      <div class="checks">
-        <label for="webp"><input type="checkbox" id="webp"> Turn PNG and BMP into WebP when that is smaller</label>
-        <label for="info"><input type="checkbox" id="info" checked> Keep photo details in JPEGs, such as date and location</label>
-      </div>
-    </form>
+  <section id="files" aria-label="Your files" hidden>
+    <div id="total" role="status"><h2></h2><span></span></div>
+    <ul id="list"></ul>
+  </section>
 
-    <section aria-labelledby="files-h">
-      <div class="bar">
-        <h2 id="files-h">Your files</h2>
-        <p id="total" role="status"></p>
-        <div class="acts"><button id="all" class="main" hidden>Download all (ZIP)</button><button id="clear" hidden>Clear list</button></div>
-      </div>
-      <p id="error" role="alert" hidden></p>
-      <ul id="list"></ul>
-      <div id="empty"><p>Nothing added yet. Results show up here with the size before and after.</p><button id="sample">Try a sample photo</button></div>
-    </section>
-  </div>
+  <form id="options">
+    <details id="quality" open>
+      <summary><span>Quality</span><output id="level-name"></output><svg class="i"><use href="#i-down"/></svg></summary>
+      <label for="l-small"><input type="radio" name="level" id="l-small" value="small"><span>Smallest<small>For sending and online forms. Fine detail can look softer up close</small></span></label>
+      <label for="l-balanced"><input type="radio" name="level" id="l-balanced" value="balanced" checked><span>Balanced<small>For everyday use. Looks the same at normal size</small></span></label>
+      <label for="l-high"><input type="radio" name="level" id="l-high" value="high"><span>High<small>For printing and editing. Looks the same zoomed in</small></span></label>
+      <label for="l-exact"><input type="radio" name="level" id="l-exact" value="exact"><span>Exact<small>No pixel changes. JPEG photos barely shrink</small></span></label>
+      <hr>
+      <label for="webp"><span>Allow WebP<small>Saves PNG and BMP pictures as WebP when that is smaller</small></span><input type="checkbox" role="switch" id="webp"></label>
+      <label for="info"><span>Keep photo details<small>Date, camera and location stay in JPEG photos</small></span><input type="checkbox" role="switch" id="info" checked></label>
+    </details>
+  </form>
+
+  <div id="dock" hidden><button id="all" type="button" class="primary"></button></div>
 </main>
 
+<div id="toast" role="alert" hidden></div>
+<div id="over" aria-hidden="true">Drop to add</div>
+
 <dialog id="viewer" aria-labelledby="v-name">
-  <div class="vbar"><h2 id="v-name"></h2><button id="v-zoom" aria-pressed="false">Actual size</button><button id="v-close">Close</button></div>
-  <div id="stage"><div id="pair"><img id="v-new" alt="Compressed version"><img id="v-old" alt="Original version"><i id="split"></i></div></div>
-  <div class="vfoot"><span id="v-a"></span><input type="range" id="slide" min="0" max="100" value="50" aria-label="Move the line between original and compressed"><span id="v-b"></span></div>
+  <div class="vbar"><button id="v-close" class="ic" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button><h2 id="v-name"></h2><button id="v-zoom" aria-pressed="false">Zoom in</button></div>
+  <div id="stage"><div id="pair"><img id="v-new" alt="Smaller copy"><img id="v-old" alt="Original"><i id="split"></i></div></div>
+  <div class="vfoot"><div><span>Original<b id="v-a"></b></span><span>Smaller copy<b id="v-b"></b></span></div><input type="range" id="slide" min="0" max="100" value="50" aria-label="Move the line between original and smaller copy"></div>
 </dialog>
 
 <script>/* Bundled: mozjpeg + libwebp + oxipng via @jsquash (Apache-2.0), pdf-lib (MIT), pako (MIT). Runs inside a Web Worker. */
@@ -304,17 +342,20 @@ self.COMPRESSOR_ENGINE = function () {
 
   // WebP's scale runs lower than JPEG's for the same look, so its floor sits higher.
   const webpLevel = o => ({ ...LEVELS[o.level], min: Math.min(92, LEVELS[o.level].min + 8), max: 98 });
+  let tick = null; // reports progress from 0 to 1 while a single picture is being worked on
   const passes = (s, L) => s.mean >= L.mean && s.low >= L.low;
 
   // Lowest encoder quality whose decoded result still passes. Returns null if nothing useful was found.
   async function search(img, L, encode, decode, limit) {
     const part = sample(img);
-    let lo = L.min, hi = L.max, q = null;
+    let lo = L.min, hi = L.max, q = null, step = 0;
     while (lo <= hi) {
+      tick?.(0.2 + 0.1 * step++);
       const mid = (lo + hi) >> 1;
       if (passes(compare(part, await decode(await encode(part, mid))), L)) { q = mid; hi = mid - 1; } else lo = mid + 1;
     }
     for (; q !== null && q <= L.max; q += 3) {
+      tick?.(0.8);
       const bytes = await encode(img, q);
       if (bytes.length >= limit) return null;
       const score = compare(img, await decode(bytes));
@@ -396,9 +437,9 @@ self.COMPRESSOR_ENGINE = function () {
     };
     if (o.level === 'exact') return { bytes: stripped(), note: 'JPEG pixels left untouched' };
     if (info.components !== 1 && info.components !== 3) return { bytes: stripped(), note: 'Print (CMYK) photo, left untouched' };
-    say('Decoding');
+    say('Opening', 0.1);
     const img = await C.jpegDecode(b);
-    say('Finding the best setting');
+    say('Shrinking', 0.2);
     const r = await search(img, LEVELS[o.level], ...jpegCodec(info.components === 1), b.length);
     if (!r) return { bytes: stripped() };
     // mozjpeg writes SOI + APP0; the kept info goes right after those.
@@ -432,11 +473,11 @@ self.COMPRESSOR_ENGINE = function () {
 
   async function doPng(b, o, say) {
     if (hasChunk(b, 'acTL')) return { bytes: b, note: 'Animated PNG, left untouched' };
-    say('Repacking pixels');
+    say('Shrinking', 0.3);
     const png = await C.pngOptimise(b, pngLevel(u32(b, 16) * u32(b, 20)));
     const out = { bytes: png, exact: true };
     if (o.format === 'webp' && b[24] !== 16) {
-      say('Trying WebP');
+      say('Trying WebP', 0.5);
       const w = await toWebp(await viaBrowser(b, 'image/png'), o, png.length, true);
       if (w.bytes.length < png.length) return { ...w, ext: 'webp', type: 'WebP' };
     }
@@ -446,7 +487,7 @@ self.COMPRESSOR_ENGINE = function () {
   async function doWebp(b, o, say) {
     const head = text(b, 12, Math.min(b.length - 12, 4096));
     if (head.includes('ANIM')) return { bytes: b, note: 'Animated WebP, left untouched' };
-    say('Finding the best setting');
+    say('Shrinking', 0.2);
     const lossless = head.includes('VP8L');
     if (!lossless && o.level === 'exact') return { bytes: b, note: 'WebP pixels left untouched' };
     const img = await viaBrowser(b, 'image/webp');
@@ -456,7 +497,7 @@ self.COMPRESSOR_ENGINE = function () {
   }
 
   async function doBmp(b, o, say) {
-    say('Repacking pixels');
+    say('Shrinking', 0.3);
     const img = await viaBrowser(b, 'image/bmp');
     const png = { bytes: await C.pngEncode(img, pngLevel(img.width * img.height)), exact: true, ext: 'png', type: 'PNG' };
     if (o.format !== 'webp') return png;
@@ -491,8 +532,9 @@ self.COMPRESSOR_ENGINE = function () {
   }
 
   async function doPdf(b, o, say) {
+    tick = null; // the PDF reports its own progress, part by part
     let doc;
-    say('Reading pages');
+    say('Opening', 0.05);
     try { doc = await PDFDocument.load(b, { updateMetadata: false }); }
     catch (e) {
       if (/encrypt/i.test(e.message)) throw new Error('This PDF is locked with a password. Remove the password, then add it again.');
@@ -556,7 +598,7 @@ self.COMPRESSOR_ENGINE = function () {
     const all = streams();
     for (let i = 0; i < all.length; i++) {
       const [ref, s] = all[i], d = s.dict, f = filters(d), last = f[f.length - 1];
-      if (i % 5 === 0) say(`Compressing part ${i + 1} of ${all.length}`);
+      say('Shrinking', 0.1 + 0.8 * i / all.length);
       let raw = null; // contents with the Flate layer removed
       const plainFlate = f[0] === 'FlateDecode';
       if (plainFlate) try { raw = C.pako.inflate(s.contents); } catch { continue; }
@@ -604,7 +646,7 @@ self.COMPRESSOR_ENGINE = function () {
       }
     }
 
-    say('Checking the new PDF');
+    say('Checking the new PDF', 0.92);
     if (/^%PDF-1\.[0-6]/.test(ctx.header.toString())) ctx.header = PDFHeader.forVersion(1, 7);
     const bytes = await doc.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false });
     const again = await PDFDocument.load(bytes, { updateMetadata: false });
@@ -627,12 +669,13 @@ self.COMPRESSOR_ENGINE = function () {
   const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', bmp: 'image/bmp', pdf: 'application/pdf' };
 
   self.onmessage = async ({ data: { id, file, options } }) => {
-    const say = stage => postMessage({ id, stage });
+    const say = (stage, progress) => postMessage(progress === undefined ? { id, stage } : { id, stage, progress });
+    tick = progress => postMessage({ id, progress });
     try {
       const b = new Uint8Array(await file.arrayBuffer());
       if (!b.length) throw new Error('This file is empty.');
       const type = detect(b);
-      postMessage({ id, type: type || 'Unknown', stage: 'Reading' });
+      postMessage({ id, type: type || 'Unknown', stage: 'Opening' });
       if (!RUN[type]) throw new Error(HELP[type] || 'This is not an image or a PDF.');
       let r;
       try { r = await RUN[type](b, options, say); }
@@ -651,12 +694,8 @@ self.COMPRESSOR_ENGINE = function () {
 </script>
 <script>{
   const $ = id => document.getElementById(id);
-  const HINTS = {
-    exact: 'Every pixel stays identical. Best for PNGs and PDFs; JPEGs barely shrink.',
-    high: 'Very close to the original, even zoomed in. For print and editing.',
-    balanced: 'Looks the same at normal viewing size, with much smaller files.',
-    small: 'The most compression. Fine detail may soften when you zoom in.',
-  };
+  const NAMES = { exact: 'Exact', high: 'High', balanced: 'Balanced', small: 'Smallest' };
+  const android = !!window.AndroidSaver;
   const items = [];
   let nextId = 1;
   const claudeDownloads = window.claude?.use ? window.claude.use('downloads').catch(() => null) : null;
@@ -667,7 +706,20 @@ self.COMPRESSOR_ENGINE = function () {
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const saved = (a, b) => { const p = (1 - b / a) * 100; return p > 0 && p < 1 ? '<1' : String(Math.floor(p)); };
   const outName = it => it.smaller ? `${it.file.name.replace(/\.[^.]+$/, '')}-compressed.${it.ext}` : it.file.name;
-  const fail = msg => { $('error').textContent = msg || ''; $('error').hidden = !msg; };
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let hide;
+  function tell(msg, bad) {
+    const t = $('toast');
+    clearTimeout(hide);
+    t.textContent = msg; t.className = bad ? 'bad' : ''; t.hidden = false;
+    hide = setTimeout(() => { t.hidden = true; }, bad ? 8000 : 3500);
+  }
+  const fail = msg => tell(msg, true);
+  // Lets the browser glide from one layout to the next where it can.
+  function glide(change) {
+    if (document.startViewTransition && !calm.matches && !document.hidden) { const t = document.startViewTransition(change); t.ready.catch(() => {}); t.finished.catch(() => {}); }
+    else change();
+  }
 
   // ---------- settings ----------
   const options = () => ({
@@ -677,9 +729,9 @@ self.COMPRESSOR_ENGINE = function () {
   });
   try {
     const s = JSON.parse(localStorage.getItem('compressor-options'));
-    if (s && HINTS[s.level]) { $('l-' + s.level).checked = true; $('webp').checked = s.format === 'webp'; $('info').checked = s.keepInfo !== false; }
+    if (s && NAMES[s.level]) { $('l-' + s.level).checked = true; $('webp').checked = s.format === 'webp'; $('info').checked = s.keepInfo !== false; }
   } catch { /* storage unavailable */ }
-  const showHint = () => { $('hint').textContent = HINTS[options().level]; };
+  const showHint = () => { $('level-name').textContent = NAMES[options().level]; };
   $('options').addEventListener('submit', e => e.preventDefault());
   $('options').addEventListener('change', () => {
     showHint();
@@ -696,7 +748,7 @@ self.COMPRESSOR_ENGINE = function () {
   function start(it) {
     const slot = pool.find(s => s.item === it);
     if (slot) stop(slot);
-    Object.assign(it, { state: 'waiting', stage: 'Waiting', blob: null, error: null, note: null, score: undefined, images: 0, duplicates: 0, exact: false, smaller: false });
+    Object.assign(it, { state: 'waiting', stage: 'Waiting', progress: 0, saved: false, blob: null, error: null, note: null, score: undefined, images: 0, duplicates: 0, exact: false, smaller: false });
     draw(it);
   }
   function stop(slot) { slot.worker?.terminate(); slot.worker = slot.item = null; }
@@ -712,7 +764,7 @@ self.COMPRESSOR_ENGINE = function () {
         slot.worker.onerror = e => { e.preventDefault(); const id = slot.item?.id; stop(slot); if (id) finish(id, { error: 'The browser ran out of room for this file. Close other tabs and try again.' }); };
       }
       slot.item = it;
-      it.state = 'busy'; it.stage = 'Reading';
+      it.state = 'busy'; it.stage = 'Opening';
       slot.worker.postMessage({ id: it.id, file: it.file, options: options() });
       draw(it);
     }
@@ -731,82 +783,130 @@ self.COMPRESSOR_ENGINE = function () {
 
   // ---------- list ----------
   function add(files) {
-    fail();
-    for (const file of files) {
-      const it = { id: nextId++, file, type: null, row: el('li') };
-      items.push(it); $('list').append(it.row); start(it);
-    }
-    pump();
+    if (!files.length) return;
+    const fresh = [...files].map(file => ({ id: nextId++, file, type: null, row: el('li') }));
+    fresh.forEach((it, i) => { build(it); it.row.style.animationDelay = `${Math.min(i, 8) * 50}ms`; });
+    const show = () => { for (const it of fresh) { items.push(it); $('list').append(it.row); start(it); } layout(); };
+    if (items.length) show(); else glide(show);
+    // The transition may run the change a moment later, so start work once the rows exist.
+    const go = () => (items.includes(fresh[0]) ? pump() : setTimeout(go, 20));
+    go();
+  }
+
+  function layout() {
+    const any = items.length > 0;
+    if (any === $('files').hidden) $('quality').open = !any; // choices step aside once there are results
+    $('home').hidden = any; $('files').hidden = $('top').hidden = !any;
   }
 
   function summary(it) {
     if (it.error) return it.error;
+    if (it.state === 'waiting') return 'Waiting for its turn';
     if (it.state !== 'done') return `${it.stage}…`;
     const parts = [];
-    if (it.pages) parts.push(plural(it.pages, 'page'));
     if (it.note) parts.push(it.note);
-    if (!it.smaller) { if (!it.note) parts.push('Already as small as it can be at this quality'); return parts.join(' · '); }
-    if (it.outType !== it.type) parts.push(`Saved as ${it.outType}`);
-    if (it.images) parts.push(`${plural(it.images, 'image')} compressed`);
-    if (it.duplicates) parts.push(`${plural(it.duplicates, 'repeated part')} merged`);
-    if (it.exact) parts.push(it.type === 'PDF' ? 'Images and text unchanged' : 'Pixels identical');
-    else if (it.score) parts.push(`${(Math.floor(it.score * 1000) / 10).toFixed(1)}% match to the original`);
+    else if (!it.smaller) parts.push('Already as small as it can be at this quality, so nothing was changed');
+    if (it.smaller) {
+      if (it.outType !== it.type) parts.push(`Saved as ${it.outType}`);
+      if (it.exact) parts.push(it.type === 'PDF' ? 'Text and pictures unchanged' : 'Picture unchanged');
+      else if (it.score) parts.push(`${(Math.floor(it.score * 1000) / 10).toFixed(1)}% match to the original`);
+    }
+    if (it.pages) parts.push(plural(it.pages, 'page'));
     return parts.join(' · ');
   }
 
+  // Each row is built once and then only updated, so bars and buttons move smoothly and keep focus.
+  const SVG = 'http://www.w3.org/2000/svg';
+  function icon(name) {
+    const s = document.createElementNS(SVG, 'svg'), u = document.createElementNS(SVG, 'use');
+    s.setAttribute('class', 'i'); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', `#i-${name}`); s.append(u);
+    return s;
+  }
+  function build(it) {
+    const u = it.ui = {}, button = (cls, fn, ...inside) => { const b = el('button', cls); b.type = 'button'; b.onclick = fn; b.append(...inside); return b; };
+    const words = el('div'), end = el('div', 'end'), acts = el('div', 'acts'), track = el('div', 'track');
+    u.thumb = button('thumb', () => openViewer(it)); u.kind = el('span'); u.thumb.append(u.kind);
+    u.name = el('div', 'name', it.file.name); u.name.title = it.file.name;
+    u.sizes = el('div', 'sizes'); u.note = el('p', 'note'); u.fill = el('i'); u.track = track; track.append(u.fill);
+    u.saveIcon = icon('save'); u.saveText = el('span');
+    u.save = button('', async () => { if (await save(outName(it), it.blob)) { it.saved = true; draw(it); tell(android ? 'Saved in Downloads' : 'Download started'); } }, u.saveIcon, u.saveText);
+    u.compare = button('', () => openViewer(it), 'Compare');
+    acts.append(u.save, u.compare); u.acts = acts;
+    u.pct = el('span', 'pct'); u.remove = button('ic', () => remove(it), icon('close'));
+    end.append(u.remove, u.pct);
+    words.append(u.name, u.sizes, track, u.note, acts);
+    it.row.append(u.thumb, words, end);
+  }
+
   function draw(it) {
-    const { row } = it, done = it.state === 'done', busy = it.state === 'busy' || it.state === 'waiting';
-    row.className = it.error ? 'bad' : busy ? 'busy' : '';
-    const info = el('div'), top = el('div', 'name');
-    if (it.type) top.append(el('span', 'type', it.type));
-    top.append(it.file.name);
-    info.append(top, el('p', 'note', summary(it)));
+    const { row, ui: u } = it, done = it.state === 'done', busy = it.state === 'busy' || it.state === 'waiting', good = done && it.smaller;
+    row.classList.toggle('bad', !!it.error); row.classList.toggle('busy', it.state === 'busy'); row.classList.toggle('good', good);
+    u.note.textContent = summary(it);
+    u.kind.textContent = it.type && it.type !== 'Unknown' ? it.type : 'File';
+    u.sizes.textContent = good ? `${fmt(it.size)} → ${fmt(it.newSize)}` : fmt(it.file.size);
+    u.pct.textContent = good ? `−${saved(it.size, it.newSize)}%` : '';
+    u.track.hidden = !!it.error;
+    // While working the bar fills up; when finished it shrinks to the new size.
+    u.fill.style.transform = `scaleX(${done ? Math.max(0.01, it.newSize / it.size) : it.state === 'busy' ? Math.max(0.06, it.progress || 0) : 0})`;
+    const view = good && it.type !== 'PDF';
+    u.acts.hidden = !good; u.compare.hidden = !view; u.thumb.disabled = !view;
+    u.saveText.textContent = it.saved ? 'Saved' : 'Save'; u.saveIcon.firstChild.setAttribute('href', it.saved ? '#i-check' : '#i-save');
+    u.save.setAttribute('aria-label', `${u.saveText.textContent} ${it.file.name}`); u.compare.setAttribute('aria-label', `Compare ${it.file.name}`);
+    u.thumb.setAttribute('aria-label', view ? `Compare ${it.file.name}` : u.kind.textContent);
+    u.remove.setAttribute('aria-label', `${busy ? 'Cancel' : 'Remove'} ${it.file.name}`);
+    if (!it.thumbed && it.type && !it.error && it.type !== 'PDF') { it.thumbed = true; thumbs = thumbs.then(() => thumbnail(it)).catch(() => {}); }
+  }
 
-    const size = el('div'), line = el('div', 'size'), track = el('div', 'track'), fill = el('i');
-    line.append(el('span', '', done && it.smaller ? `${fmt(it.size)} → ${fmt(it.newSize)}` : fmt(it.file.size)));
-    if (done && it.smaller) line.append(el('b', '', `−${saved(it.size, it.newSize)}%`));
-    if (done) fill.style.width = `${Math.max(1, it.newSize / it.size * 100)}%`;
-    track.append(fill); size.append(line);
-    if (!it.error) size.append(track);
-
-    const acts = el('div', 'acts');
-    const button = (label, fn, cls) => { const b = el('button', cls, label); b.type = 'button'; b.setAttribute('aria-label', `${label} ${it.file.name}`); b.onclick = fn; acts.append(b); };
-    if (done && it.smaller) {
-      button('Download', () => save(outName(it), it.blob), 'main');
-      if (it.type !== 'PDF') button('Compare', () => openViewer(it));
-    }
-    button(busy ? 'Cancel' : 'Remove', () => remove(it));
-    row.replaceChildren(info, size, acts);
+  // Small previews, made one at a time so a long list stays responsive.
+  let thumbs = Promise.resolve();
+  async function thumbnail(it) {
+    if (!items.includes(it)) return;
+    const bmp = await createImageBitmap(it.file, { resizeWidth: 216, resizeQuality: 'medium' });
+    const c = el('canvas'), side = Math.min(bmp.width, bmp.height);
+    c.width = c.height = 144;
+    c.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 144, 144);
+    bmp.close(); it.ui.thumb.append(c);
   }
 
   function remove(it) {
     const slot = pool.find(s => s.item === it);
     if (slot) stop(slot);
-    items.splice(items.indexOf(it), 1); it.row.remove(); pump();
+    items.splice(items.indexOf(it), 1);
+    if (!items.length) glide(() => { it.row.remove(); layout(); });
+    else {
+      const gone = () => it.row.remove();
+      if (calm.matches || document.hidden) gone();
+      else it.row.animate([{ opacity: 1, height: `${it.row.offsetHeight}px` }, { opacity: 0, height: 0, paddingBlock: 0 }], { duration: 200, easing: 'ease-out' }).finished.then(gone, gone);
+    }
+    pump();
   }
 
+  let saving_all = false;
   function totals() {
     const done = items.filter(i => i.state === 'done'), left = items.filter(i => i.state === 'busy' || i.state === 'waiting').length;
-    const a = done.reduce((n, i) => n + i.size, 0), b = done.reduce((n, i) => n + i.newSize, 0);
-    $('total').textContent = left ? `${done.length} of ${done.length + left} finished` : a > b ? `${fmt(a - b)} saved, ${fmt(a)} down to ${fmt(b)}` : '';
-    $('empty').hidden = items.length > 0;
-    $('clear').hidden = !items.length;
-    $('all').hidden = left > 0 || done.length < 2 || a === b;
+    const a = done.reduce((n, i) => n + i.size, 0), b = done.reduce((n, i) => n + i.newSize, 0), better = done.filter(i => i.smaller).length;
+    const [big, small] = $('total').children, n = items.length;
+    big.textContent = left ? `Shrinking ${Math.min(n, n - left + 1)} of ${n}` : a > b ? `${fmt(a - b)} saved` : done.length ? 'Already small' : 'Nothing to shrink';
+    small.textContent = left ? 'You can keep adding files' : a > b ? `${fmt(a)} down to ${fmt(b)}` : done.length ? 'These files cannot get smaller at this quality' : 'Try a JPEG, PNG, WebP, BMP or PDF';
+    $('dock').hidden = !left && !better;
+    if (!saving_all) $('all').disabled = left > 0;
+    $('all').textContent = left ? 'Working' : better === 1 ? 'Save file' : `Save all ${better} files`;
   }
 
   // ---------- saving ----------
+  // Resolves to true once the file has been handed over.
   async function save(filename, blob) {
-    fail();
-    if (window.AndroidSaver) return saveOnAndroid(filename, blob);
+    if (android) return saveOnAndroid(filename, blob);
     if (claudeDownloads) {
       const d = await claudeDownloads;
       if (!d) return fail('Downloads are not available in this view. Open the page in Claude while signed in, then try again.');
-      try { await d.save({ filename, data: blob }); } catch (e) { if (!/declin|cancel|abort|denied/i.test(`${e?.code} ${e?.name} ${e?.message}`)) fail('The file could not be saved. Try again.'); }
+      try { await d.save({ filename, data: blob }); return true; } catch (e) { if (!/declin|cancel|abort|denied/i.test(`${e?.code} ${e?.name} ${e?.message}`)) fail('The file could not be saved. Try again.'); }
       return;
     }
     const a = el('a'); a.href = URL.createObjectURL(blob); a.download = filename;
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    return true;
   }
 
   // In the Android app, files are handed over in pieces and written to the phone's Downloads folder.
@@ -820,6 +920,7 @@ self.COMPRESSOR_ENGINE = function () {
         ok = A.write(url.slice(url.indexOf(',') + 1));
       }
       if (!ok || !A.end()) throw 0;
+      return true;
     }).catch(() => { window.AndroidSaver.cancel(); fail('The file could not be saved. Check that the phone has free space, then try again.'); });
   }
 
@@ -849,10 +950,25 @@ self.COMPRESSOR_ENGINE = function () {
     return new Blob([...parts, ...dir, end.buffer], { type: 'application/zip' });
   }
   $('all').onclick = async () => {
-    const list = items.filter(i => i.state === 'done').map(i => ({ name: outName(i), blob: i.blob || i.file }));
-    await save('slimo-files.zip', await zip(list));
+    saving_all = true;
+    const list = items.filter(i => i.state === 'done' && i.smaller);
+    $('all').disabled = true;
+    try {
+      if (android) { // phones: separate files are easier to use than a ZIP
+        let n = 0;
+        for (const it of list) if (await save(outName(it), it.blob)) { it.saved = true; draw(it); n++; }
+        if (n === list.length) tell(`${plural(n, 'file')} saved in Downloads`);
+      } else if (list.length === 1) list[0].ui.save.click();
+      else if (await save('slimo-files.zip', await zip(list.map(i => ({ name: outName(i), blob: i.blob }))))) {
+        list.forEach(i => { i.saved = true; draw(i); }); tell('Download started: all files in one ZIP');
+      }
+    } finally { saving_all = false; $('all').disabled = false; }
   };
-  $('clear').onclick = () => [...items].forEach(remove);
+  $('clear').onclick = () => {
+    $('toast').hidden = true;
+    pool.forEach(s => s.item && stop(s));
+    glide(() => { items.splice(0).forEach(it => it.row.remove()); layout(); totals(); });
+  };
 
   // ---------- before and after ----------
   let urls = [], actual = false;
@@ -861,19 +977,20 @@ self.COMPRESSOR_ENGINE = function () {
     const img = $('v-new'), s = $('stage'), w = img.naturalWidth, h = img.naturalHeight;
     if (!w) return;
     img.style.width = `${actual ? w / devicePixelRatio : Math.min(w, s.clientWidth, s.clientHeight * w / h)}px`;
-    $('v-zoom').setAttribute('aria-pressed', actual); $('v-zoom').textContent = actual ? 'Fit to window' : 'Actual size';
+    $('v-zoom').setAttribute('aria-pressed', actual); $('v-zoom').textContent = actual ? 'Fit to screen' : 'Zoom in';
+    $('pair').style.touchAction = actual ? 'auto' : 'none';
   }
   function openViewer(it) {
     urls = [it.file, it.blob].map(b => URL.createObjectURL(b));
     $('v-old').src = urls[0]; $('v-new').onload = fit; $('v-new').src = urls[1];
     $('v-name').textContent = it.file.name;
-    $('v-a').textContent = `Original, ${fmt(it.size)}`; $('v-b').textContent = `Compressed, ${fmt(it.newSize)}`;
+    $('v-a').textContent = fmt(it.size); $('v-b').textContent = fmt(it.newSize);
     actual = false; $('slide').value = 50; slide();
     $('viewer').showModal(); $('slide').focus();
   }
   $('slide').oninput = slide;
   $('pair').onpointermove = $('pair').onpointerdown = e => {
-    if (e.type === 'pointermove' && !e.buttons) return;
+    if (actual || (e.type === 'pointermove' && !e.buttons)) return;
     e.preventDefault();
     const r = $('pair').getBoundingClientRect(); $('slide').value = (e.clientX - r.left) / r.width * 100; slide();
   };
@@ -892,24 +1009,8 @@ self.COMPRESSOR_ENGINE = function () {
   addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; document.body.classList.remove('over'); add([...e.dataTransfer.files]); });
   addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (f.length) { e.preventDefault(); add(f); } });
 
-  // A drawn landscape with very light grain, saved at a camera-like quality.
-  $('sample').onclick = () => {
-    const c = el('canvas'), W = c.width = 1800, H = c.height = 1200, g = c.getContext('2d');
-    const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#3f6fb5'); sky.addColorStop(.6, '#f3c9a0'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#fff3d6'; g.beginPath(); g.arc(1290, 420, 74, 0, 7); g.fill();
-    ['#8fa0bd', '#5d7596', '#38546f', '#1d3a3f'].forEach((col, k) => {
-      g.fillStyle = col; g.beginPath(); g.moveTo(0, H);
-      for (let x = 0; x <= W; x += 3) g.lineTo(x, 560 + k * 140 - (90 - k * 14) * Math.sin(x / (240 - k * 38) + k * 2) - 34 * Math.sin(x / 61 + k) - 7 * Math.sin(x / 9 + k * 5));
-      g.lineTo(W, H); g.fill();
-    });
-    const px = g.getImageData(0, 0, W, H), d = px.data;
-    for (let i = 0; i < d.length; i += 4) { const n = (Math.random() + Math.random() - 1) * 1.2; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
-    g.putImageData(px, 0, 0);
-    c.toBlob(b => add([new File([b], 'sample-landscape.jpg', { type: 'image/jpeg' })]), 'image/jpeg', .98);
-  };
-
-  if (window.AndroidSaver) document.querySelector('.cta span').hidden = true; // no drag and drop on phones
-  showHint(); totals();
+  if (matchMedia('(pointer: coarse)').matches || android) $('drop-hint').hidden = true; // no drag and drop on phones
+  showHint(); layout(); totals();
 }
 </script>
 </body>

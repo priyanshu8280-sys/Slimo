@@ -1,11 +1,7 @@
 {
   const $ = id => document.getElementById(id);
-  const HINTS = {
-    exact: 'Every pixel stays identical. Best for PNGs and PDFs; JPEGs barely shrink.',
-    high: 'Very close to the original, even zoomed in. For print and editing.',
-    balanced: 'Looks the same at normal viewing size, with much smaller files.',
-    small: 'The most compression. Fine detail may soften when you zoom in.',
-  };
+  const NAMES = { exact: 'Exact', high: 'High', balanced: 'Balanced', small: 'Smallest' };
+  const android = !!window.AndroidSaver;
   const items = [];
   let nextId = 1;
   const claudeDownloads = window.claude?.use ? window.claude.use('downloads').catch(() => null) : null;
@@ -16,7 +12,20 @@
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const saved = (a, b) => { const p = (1 - b / a) * 100; return p > 0 && p < 1 ? '<1' : String(Math.floor(p)); };
   const outName = it => it.smaller ? `${it.file.name.replace(/\.[^.]+$/, '')}-compressed.${it.ext}` : it.file.name;
-  const fail = msg => { $('error').textContent = msg || ''; $('error').hidden = !msg; };
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let hide;
+  function tell(msg, bad) {
+    const t = $('toast');
+    clearTimeout(hide);
+    t.textContent = msg; t.className = bad ? 'bad' : ''; t.hidden = false;
+    hide = setTimeout(() => { t.hidden = true; }, bad ? 8000 : 3500);
+  }
+  const fail = msg => tell(msg, true);
+  // Lets the browser glide from one layout to the next where it can.
+  function glide(change) {
+    if (document.startViewTransition && !calm.matches && !document.hidden) { const t = document.startViewTransition(change); t.ready.catch(() => {}); t.finished.catch(() => {}); }
+    else change();
+  }
 
   // ---------- settings ----------
   const options = () => ({
@@ -26,9 +35,9 @@
   });
   try {
     const s = JSON.parse(localStorage.getItem('compressor-options'));
-    if (s && HINTS[s.level]) { $('l-' + s.level).checked = true; $('webp').checked = s.format === 'webp'; $('info').checked = s.keepInfo !== false; }
+    if (s && NAMES[s.level]) { $('l-' + s.level).checked = true; $('webp').checked = s.format === 'webp'; $('info').checked = s.keepInfo !== false; }
   } catch { /* storage unavailable */ }
-  const showHint = () => { $('hint').textContent = HINTS[options().level]; };
+  const showHint = () => { $('level-name').textContent = NAMES[options().level]; };
   $('options').addEventListener('submit', e => e.preventDefault());
   $('options').addEventListener('change', () => {
     showHint();
@@ -45,7 +54,7 @@
   function start(it) {
     const slot = pool.find(s => s.item === it);
     if (slot) stop(slot);
-    Object.assign(it, { state: 'waiting', stage: 'Waiting', blob: null, error: null, note: null, score: undefined, images: 0, duplicates: 0, exact: false, smaller: false });
+    Object.assign(it, { state: 'waiting', stage: 'Waiting', progress: 0, saved: false, blob: null, error: null, note: null, score: undefined, images: 0, duplicates: 0, exact: false, smaller: false });
     draw(it);
   }
   function stop(slot) { slot.worker?.terminate(); slot.worker = slot.item = null; }
@@ -61,7 +70,7 @@
         slot.worker.onerror = e => { e.preventDefault(); const id = slot.item?.id; stop(slot); if (id) finish(id, { error: 'The browser ran out of room for this file. Close other tabs and try again.' }); };
       }
       slot.item = it;
-      it.state = 'busy'; it.stage = 'Reading';
+      it.state = 'busy'; it.stage = 'Opening';
       slot.worker.postMessage({ id: it.id, file: it.file, options: options() });
       draw(it);
     }
@@ -80,82 +89,130 @@
 
   // ---------- list ----------
   function add(files) {
-    fail();
-    for (const file of files) {
-      const it = { id: nextId++, file, type: null, row: el('li') };
-      items.push(it); $('list').append(it.row); start(it);
-    }
-    pump();
+    if (!files.length) return;
+    const fresh = [...files].map(file => ({ id: nextId++, file, type: null, row: el('li') }));
+    fresh.forEach((it, i) => { build(it); it.row.style.animationDelay = `${Math.min(i, 8) * 50}ms`; });
+    const show = () => { for (const it of fresh) { items.push(it); $('list').append(it.row); start(it); } layout(); };
+    if (items.length) show(); else glide(show);
+    // The transition may run the change a moment later, so start work once the rows exist.
+    const go = () => (items.includes(fresh[0]) ? pump() : setTimeout(go, 20));
+    go();
+  }
+
+  function layout() {
+    const any = items.length > 0;
+    if (any === $('files').hidden) $('quality').open = !any; // choices step aside once there are results
+    $('home').hidden = any; $('files').hidden = $('top').hidden = !any;
   }
 
   function summary(it) {
     if (it.error) return it.error;
+    if (it.state === 'waiting') return 'Waiting for its turn';
     if (it.state !== 'done') return `${it.stage}…`;
     const parts = [];
-    if (it.pages) parts.push(plural(it.pages, 'page'));
     if (it.note) parts.push(it.note);
-    if (!it.smaller) { if (!it.note) parts.push('Already as small as it can be at this quality'); return parts.join(' · '); }
-    if (it.outType !== it.type) parts.push(`Saved as ${it.outType}`);
-    if (it.images) parts.push(`${plural(it.images, 'image')} compressed`);
-    if (it.duplicates) parts.push(`${plural(it.duplicates, 'repeated part')} merged`);
-    if (it.exact) parts.push(it.type === 'PDF' ? 'Images and text unchanged' : 'Pixels identical');
-    else if (it.score) parts.push(`${(Math.floor(it.score * 1000) / 10).toFixed(1)}% match to the original`);
+    else if (!it.smaller) parts.push('Already as small as it can be at this quality, so nothing was changed');
+    if (it.smaller) {
+      if (it.outType !== it.type) parts.push(`Saved as ${it.outType}`);
+      if (it.exact) parts.push(it.type === 'PDF' ? 'Text and pictures unchanged' : 'Picture unchanged');
+      else if (it.score) parts.push(`${(Math.floor(it.score * 1000) / 10).toFixed(1)}% match to the original`);
+    }
+    if (it.pages) parts.push(plural(it.pages, 'page'));
     return parts.join(' · ');
   }
 
+  // Each row is built once and then only updated, so bars and buttons move smoothly and keep focus.
+  const SVG = 'http://www.w3.org/2000/svg';
+  function icon(name) {
+    const s = document.createElementNS(SVG, 'svg'), u = document.createElementNS(SVG, 'use');
+    s.setAttribute('class', 'i'); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', `#i-${name}`); s.append(u);
+    return s;
+  }
+  function build(it) {
+    const u = it.ui = {}, button = (cls, fn, ...inside) => { const b = el('button', cls); b.type = 'button'; b.onclick = fn; b.append(...inside); return b; };
+    const words = el('div'), end = el('div', 'end'), acts = el('div', 'acts'), track = el('div', 'track');
+    u.thumb = button('thumb', () => openViewer(it)); u.kind = el('span'); u.thumb.append(u.kind);
+    u.name = el('div', 'name', it.file.name); u.name.title = it.file.name;
+    u.sizes = el('div', 'sizes'); u.note = el('p', 'note'); u.fill = el('i'); u.track = track; track.append(u.fill);
+    u.saveIcon = icon('save'); u.saveText = el('span');
+    u.save = button('', async () => { if (await save(outName(it), it.blob)) { it.saved = true; draw(it); tell(android ? 'Saved in Downloads' : 'Download started'); } }, u.saveIcon, u.saveText);
+    u.compare = button('', () => openViewer(it), 'Compare');
+    acts.append(u.save, u.compare); u.acts = acts;
+    u.pct = el('span', 'pct'); u.remove = button('ic', () => remove(it), icon('close'));
+    end.append(u.remove, u.pct);
+    words.append(u.name, u.sizes, track, u.note, acts);
+    it.row.append(u.thumb, words, end);
+  }
+
   function draw(it) {
-    const { row } = it, done = it.state === 'done', busy = it.state === 'busy' || it.state === 'waiting';
-    row.className = it.error ? 'bad' : busy ? 'busy' : '';
-    const info = el('div'), top = el('div', 'name');
-    if (it.type) top.append(el('span', 'type', it.type));
-    top.append(it.file.name);
-    info.append(top, el('p', 'note', summary(it)));
+    const { row, ui: u } = it, done = it.state === 'done', busy = it.state === 'busy' || it.state === 'waiting', good = done && it.smaller;
+    row.classList.toggle('bad', !!it.error); row.classList.toggle('busy', it.state === 'busy'); row.classList.toggle('good', good);
+    u.note.textContent = summary(it);
+    u.kind.textContent = it.type && it.type !== 'Unknown' ? it.type : 'File';
+    u.sizes.textContent = good ? `${fmt(it.size)} → ${fmt(it.newSize)}` : fmt(it.file.size);
+    u.pct.textContent = good ? `−${saved(it.size, it.newSize)}%` : '';
+    u.track.hidden = !!it.error;
+    // While working the bar fills up; when finished it shrinks to the new size.
+    u.fill.style.transform = `scaleX(${done ? Math.max(0.01, it.newSize / it.size) : it.state === 'busy' ? Math.max(0.06, it.progress || 0) : 0})`;
+    const view = good && it.type !== 'PDF';
+    u.acts.hidden = !good; u.compare.hidden = !view; u.thumb.disabled = !view;
+    u.saveText.textContent = it.saved ? 'Saved' : 'Save'; u.saveIcon.firstChild.setAttribute('href', it.saved ? '#i-check' : '#i-save');
+    u.save.setAttribute('aria-label', `${u.saveText.textContent} ${it.file.name}`); u.compare.setAttribute('aria-label', `Compare ${it.file.name}`);
+    u.thumb.setAttribute('aria-label', view ? `Compare ${it.file.name}` : u.kind.textContent);
+    u.remove.setAttribute('aria-label', `${busy ? 'Cancel' : 'Remove'} ${it.file.name}`);
+    if (!it.thumbed && it.type && !it.error && it.type !== 'PDF') { it.thumbed = true; thumbs = thumbs.then(() => thumbnail(it)).catch(() => {}); }
+  }
 
-    const size = el('div'), line = el('div', 'size'), track = el('div', 'track'), fill = el('i');
-    line.append(el('span', '', done && it.smaller ? `${fmt(it.size)} → ${fmt(it.newSize)}` : fmt(it.file.size)));
-    if (done && it.smaller) line.append(el('b', '', `−${saved(it.size, it.newSize)}%`));
-    if (done) fill.style.width = `${Math.max(1, it.newSize / it.size * 100)}%`;
-    track.append(fill); size.append(line);
-    if (!it.error) size.append(track);
-
-    const acts = el('div', 'acts');
-    const button = (label, fn, cls) => { const b = el('button', cls, label); b.type = 'button'; b.setAttribute('aria-label', `${label} ${it.file.name}`); b.onclick = fn; acts.append(b); };
-    if (done && it.smaller) {
-      button('Download', () => save(outName(it), it.blob), 'main');
-      if (it.type !== 'PDF') button('Compare', () => openViewer(it));
-    }
-    button(busy ? 'Cancel' : 'Remove', () => remove(it));
-    row.replaceChildren(info, size, acts);
+  // Small previews, made one at a time so a long list stays responsive.
+  let thumbs = Promise.resolve();
+  async function thumbnail(it) {
+    if (!items.includes(it)) return;
+    const bmp = await createImageBitmap(it.file, { resizeWidth: 216, resizeQuality: 'medium' });
+    const c = el('canvas'), side = Math.min(bmp.width, bmp.height);
+    c.width = c.height = 144;
+    c.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 144, 144);
+    bmp.close(); it.ui.thumb.append(c);
   }
 
   function remove(it) {
     const slot = pool.find(s => s.item === it);
     if (slot) stop(slot);
-    items.splice(items.indexOf(it), 1); it.row.remove(); pump();
+    items.splice(items.indexOf(it), 1);
+    if (!items.length) glide(() => { it.row.remove(); layout(); });
+    else {
+      const gone = () => it.row.remove();
+      if (calm.matches || document.hidden) gone();
+      else it.row.animate([{ opacity: 1, height: `${it.row.offsetHeight}px` }, { opacity: 0, height: 0, paddingBlock: 0 }], { duration: 200, easing: 'ease-out' }).finished.then(gone, gone);
+    }
+    pump();
   }
 
+  let saving_all = false;
   function totals() {
     const done = items.filter(i => i.state === 'done'), left = items.filter(i => i.state === 'busy' || i.state === 'waiting').length;
-    const a = done.reduce((n, i) => n + i.size, 0), b = done.reduce((n, i) => n + i.newSize, 0);
-    $('total').textContent = left ? `${done.length} of ${done.length + left} finished` : a > b ? `${fmt(a - b)} saved, ${fmt(a)} down to ${fmt(b)}` : '';
-    $('empty').hidden = items.length > 0;
-    $('clear').hidden = !items.length;
-    $('all').hidden = left > 0 || done.length < 2 || a === b;
+    const a = done.reduce((n, i) => n + i.size, 0), b = done.reduce((n, i) => n + i.newSize, 0), better = done.filter(i => i.smaller).length;
+    const [big, small] = $('total').children, n = items.length;
+    big.textContent = left ? `Shrinking ${Math.min(n, n - left + 1)} of ${n}` : a > b ? `${fmt(a - b)} saved` : done.length ? 'Already small' : 'Nothing to shrink';
+    small.textContent = left ? 'You can keep adding files' : a > b ? `${fmt(a)} down to ${fmt(b)}` : done.length ? 'These files cannot get smaller at this quality' : 'Try a JPEG, PNG, WebP, BMP or PDF';
+    $('dock').hidden = !left && !better;
+    if (!saving_all) $('all').disabled = left > 0;
+    $('all').textContent = left ? 'Working' : better === 1 ? 'Save file' : `Save all ${better} files`;
   }
 
   // ---------- saving ----------
+  // Resolves to true once the file has been handed over.
   async function save(filename, blob) {
-    fail();
-    if (window.AndroidSaver) return saveOnAndroid(filename, blob);
+    if (android) return saveOnAndroid(filename, blob);
     if (claudeDownloads) {
       const d = await claudeDownloads;
       if (!d) return fail('Downloads are not available in this view. Open the page in Claude while signed in, then try again.');
-      try { await d.save({ filename, data: blob }); } catch (e) { if (!/declin|cancel|abort|denied/i.test(`${e?.code} ${e?.name} ${e?.message}`)) fail('The file could not be saved. Try again.'); }
+      try { await d.save({ filename, data: blob }); return true; } catch (e) { if (!/declin|cancel|abort|denied/i.test(`${e?.code} ${e?.name} ${e?.message}`)) fail('The file could not be saved. Try again.'); }
       return;
     }
     const a = el('a'); a.href = URL.createObjectURL(blob); a.download = filename;
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    return true;
   }
 
   // In the Android app, files are handed over in pieces and written to the phone's Downloads folder.
@@ -169,6 +226,7 @@
         ok = A.write(url.slice(url.indexOf(',') + 1));
       }
       if (!ok || !A.end()) throw 0;
+      return true;
     }).catch(() => { window.AndroidSaver.cancel(); fail('The file could not be saved. Check that the phone has free space, then try again.'); });
   }
 
@@ -198,10 +256,25 @@
     return new Blob([...parts, ...dir, end.buffer], { type: 'application/zip' });
   }
   $('all').onclick = async () => {
-    const list = items.filter(i => i.state === 'done').map(i => ({ name: outName(i), blob: i.blob || i.file }));
-    await save('slimo-files.zip', await zip(list));
+    saving_all = true;
+    const list = items.filter(i => i.state === 'done' && i.smaller);
+    $('all').disabled = true;
+    try {
+      if (android) { // phones: separate files are easier to use than a ZIP
+        let n = 0;
+        for (const it of list) if (await save(outName(it), it.blob)) { it.saved = true; draw(it); n++; }
+        if (n === list.length) tell(`${plural(n, 'file')} saved in Downloads`);
+      } else if (list.length === 1) list[0].ui.save.click();
+      else if (await save('slimo-files.zip', await zip(list.map(i => ({ name: outName(i), blob: i.blob }))))) {
+        list.forEach(i => { i.saved = true; draw(i); }); tell('Download started: all files in one ZIP');
+      }
+    } finally { saving_all = false; $('all').disabled = false; }
   };
-  $('clear').onclick = () => [...items].forEach(remove);
+  $('clear').onclick = () => {
+    $('toast').hidden = true;
+    pool.forEach(s => s.item && stop(s));
+    glide(() => { items.splice(0).forEach(it => it.row.remove()); layout(); totals(); });
+  };
 
   // ---------- before and after ----------
   let urls = [], actual = false;
@@ -210,19 +283,20 @@
     const img = $('v-new'), s = $('stage'), w = img.naturalWidth, h = img.naturalHeight;
     if (!w) return;
     img.style.width = `${actual ? w / devicePixelRatio : Math.min(w, s.clientWidth, s.clientHeight * w / h)}px`;
-    $('v-zoom').setAttribute('aria-pressed', actual); $('v-zoom').textContent = actual ? 'Fit to window' : 'Actual size';
+    $('v-zoom').setAttribute('aria-pressed', actual); $('v-zoom').textContent = actual ? 'Fit to screen' : 'Zoom in';
+    $('pair').style.touchAction = actual ? 'auto' : 'none';
   }
   function openViewer(it) {
     urls = [it.file, it.blob].map(b => URL.createObjectURL(b));
     $('v-old').src = urls[0]; $('v-new').onload = fit; $('v-new').src = urls[1];
     $('v-name').textContent = it.file.name;
-    $('v-a').textContent = `Original, ${fmt(it.size)}`; $('v-b').textContent = `Compressed, ${fmt(it.newSize)}`;
+    $('v-a').textContent = fmt(it.size); $('v-b').textContent = fmt(it.newSize);
     actual = false; $('slide').value = 50; slide();
     $('viewer').showModal(); $('slide').focus();
   }
   $('slide').oninput = slide;
   $('pair').onpointermove = $('pair').onpointerdown = e => {
-    if (e.type === 'pointermove' && !e.buttons) return;
+    if (actual || (e.type === 'pointermove' && !e.buttons)) return;
     e.preventDefault();
     const r = $('pair').getBoundingClientRect(); $('slide').value = (e.clientX - r.left) / r.width * 100; slide();
   };
@@ -241,22 +315,6 @@
   addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; document.body.classList.remove('over'); add([...e.dataTransfer.files]); });
   addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (f.length) { e.preventDefault(); add(f); } });
 
-  // A drawn landscape with very light grain, saved at a camera-like quality.
-  $('sample').onclick = () => {
-    const c = el('canvas'), W = c.width = 1800, H = c.height = 1200, g = c.getContext('2d');
-    const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#3f6fb5'); sky.addColorStop(.6, '#f3c9a0'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#fff3d6'; g.beginPath(); g.arc(1290, 420, 74, 0, 7); g.fill();
-    ['#8fa0bd', '#5d7596', '#38546f', '#1d3a3f'].forEach((col, k) => {
-      g.fillStyle = col; g.beginPath(); g.moveTo(0, H);
-      for (let x = 0; x <= W; x += 3) g.lineTo(x, 560 + k * 140 - (90 - k * 14) * Math.sin(x / (240 - k * 38) + k * 2) - 34 * Math.sin(x / 61 + k) - 7 * Math.sin(x / 9 + k * 5));
-      g.lineTo(W, H); g.fill();
-    });
-    const px = g.getImageData(0, 0, W, H), d = px.data;
-    for (let i = 0; i < d.length; i += 4) { const n = (Math.random() + Math.random() - 1) * 1.2; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
-    g.putImageData(px, 0, 0);
-    c.toBlob(b => add([new File([b], 'sample-landscape.jpg', { type: 'image/jpeg' })]), 'image/jpeg', .98);
-  };
-
-  if (window.AndroidSaver) document.querySelector('.cta span').hidden = true; // no drag and drop on phones
-  showHint(); totals();
+  if (matchMedia('(pointer: coarse)').matches || android) $('drop-hint').hidden = true; // no drag and drop on phones
+  showHint(); layout(); totals();
 }

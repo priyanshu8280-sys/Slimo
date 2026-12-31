@@ -87,17 +87,20 @@ self.COMPRESSOR_ENGINE = function () {
 
   // WebP's scale runs lower than JPEG's for the same look, so its floor sits higher.
   const webpLevel = o => ({ ...LEVELS[o.level], min: Math.min(92, LEVELS[o.level].min + 8), max: 98 });
+  let tick = null; // reports progress from 0 to 1 while a single picture is being worked on
   const passes = (s, L) => s.mean >= L.mean && s.low >= L.low;
 
   // Lowest encoder quality whose decoded result still passes. Returns null if nothing useful was found.
   async function search(img, L, encode, decode, limit) {
     const part = sample(img);
-    let lo = L.min, hi = L.max, q = null;
+    let lo = L.min, hi = L.max, q = null, step = 0;
     while (lo <= hi) {
+      tick?.(0.2 + 0.1 * step++);
       const mid = (lo + hi) >> 1;
       if (passes(compare(part, await decode(await encode(part, mid))), L)) { q = mid; hi = mid - 1; } else lo = mid + 1;
     }
     for (; q !== null && q <= L.max; q += 3) {
+      tick?.(0.8);
       const bytes = await encode(img, q);
       if (bytes.length >= limit) return null;
       const score = compare(img, await decode(bytes));
@@ -179,9 +182,9 @@ self.COMPRESSOR_ENGINE = function () {
     };
     if (o.level === 'exact') return { bytes: stripped(), note: 'JPEG pixels left untouched' };
     if (info.components !== 1 && info.components !== 3) return { bytes: stripped(), note: 'Print (CMYK) photo, left untouched' };
-    say('Decoding');
+    say('Opening', 0.1);
     const img = await C.jpegDecode(b);
-    say('Finding the best setting');
+    say('Shrinking', 0.2);
     const r = await search(img, LEVELS[o.level], ...jpegCodec(info.components === 1), b.length);
     if (!r) return { bytes: stripped() };
     // mozjpeg writes SOI + APP0; the kept info goes right after those.
@@ -215,11 +218,11 @@ self.COMPRESSOR_ENGINE = function () {
 
   async function doPng(b, o, say) {
     if (hasChunk(b, 'acTL')) return { bytes: b, note: 'Animated PNG, left untouched' };
-    say('Repacking pixels');
+    say('Shrinking', 0.3);
     const png = await C.pngOptimise(b, pngLevel(u32(b, 16) * u32(b, 20)));
     const out = { bytes: png, exact: true };
     if (o.format === 'webp' && b[24] !== 16) {
-      say('Trying WebP');
+      say('Trying WebP', 0.5);
       const w = await toWebp(await viaBrowser(b, 'image/png'), o, png.length, true);
       if (w.bytes.length < png.length) return { ...w, ext: 'webp', type: 'WebP' };
     }
@@ -229,7 +232,7 @@ self.COMPRESSOR_ENGINE = function () {
   async function doWebp(b, o, say) {
     const head = text(b, 12, Math.min(b.length - 12, 4096));
     if (head.includes('ANIM')) return { bytes: b, note: 'Animated WebP, left untouched' };
-    say('Finding the best setting');
+    say('Shrinking', 0.2);
     const lossless = head.includes('VP8L');
     if (!lossless && o.level === 'exact') return { bytes: b, note: 'WebP pixels left untouched' };
     const img = await viaBrowser(b, 'image/webp');
@@ -239,7 +242,7 @@ self.COMPRESSOR_ENGINE = function () {
   }
 
   async function doBmp(b, o, say) {
-    say('Repacking pixels');
+    say('Shrinking', 0.3);
     const img = await viaBrowser(b, 'image/bmp');
     const png = { bytes: await C.pngEncode(img, pngLevel(img.width * img.height)), exact: true, ext: 'png', type: 'PNG' };
     if (o.format !== 'webp') return png;
@@ -274,8 +277,9 @@ self.COMPRESSOR_ENGINE = function () {
   }
 
   async function doPdf(b, o, say) {
+    tick = null; // the PDF reports its own progress, part by part
     let doc;
-    say('Reading pages');
+    say('Opening', 0.05);
     try { doc = await PDFDocument.load(b, { updateMetadata: false }); }
     catch (e) {
       if (/encrypt/i.test(e.message)) throw new Error('This PDF is locked with a password. Remove the password, then add it again.');
@@ -339,7 +343,7 @@ self.COMPRESSOR_ENGINE = function () {
     const all = streams();
     for (let i = 0; i < all.length; i++) {
       const [ref, s] = all[i], d = s.dict, f = filters(d), last = f[f.length - 1];
-      if (i % 5 === 0) say(`Compressing part ${i + 1} of ${all.length}`);
+      say('Shrinking', 0.1 + 0.8 * i / all.length);
       let raw = null; // contents with the Flate layer removed
       const plainFlate = f[0] === 'FlateDecode';
       if (plainFlate) try { raw = C.pako.inflate(s.contents); } catch { continue; }
@@ -387,7 +391,7 @@ self.COMPRESSOR_ENGINE = function () {
       }
     }
 
-    say('Checking the new PDF');
+    say('Checking the new PDF', 0.92);
     if (/^%PDF-1\.[0-6]/.test(ctx.header.toString())) ctx.header = PDFHeader.forVersion(1, 7);
     const bytes = await doc.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false });
     const again = await PDFDocument.load(bytes, { updateMetadata: false });
@@ -410,12 +414,13 @@ self.COMPRESSOR_ENGINE = function () {
   const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', bmp: 'image/bmp', pdf: 'application/pdf' };
 
   self.onmessage = async ({ data: { id, file, options } }) => {
-    const say = stage => postMessage({ id, stage });
+    const say = (stage, progress) => postMessage(progress === undefined ? { id, stage } : { id, stage, progress });
+    tick = progress => postMessage({ id, progress });
     try {
       const b = new Uint8Array(await file.arrayBuffer());
       if (!b.length) throw new Error('This file is empty.');
       const type = detect(b);
-      postMessage({ id, type: type || 'Unknown', stage: 'Reading' });
+      postMessage({ id, type: type || 'Unknown', stage: 'Opening' });
       if (!RUN[type]) throw new Error(HELP[type] || 'This is not an image or a PDF.');
       let r;
       try { r = await RUN[type](b, options, say); }
