@@ -1,0 +1,21 @@
+{
+  "name": "build",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@jsquash/jpeg": "^1.6.1",
+    "@jsquash/oxipng": "^2.3.0",
+    "@jsquash/webp": "^1.6.0",
+    "esbuild": "^0.28.2",
+    "pako": "^3.0.3",
+    "pdf-lib": "^1.17.1"
+  }
+}

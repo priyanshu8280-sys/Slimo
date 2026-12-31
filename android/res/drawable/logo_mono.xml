@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For themed icons, where Android uses one colour: the shaded folds are half transparent. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+  <group android:translateX="22" android:translateY="22.500">
+    <path android:fillColor="#fff" android:fillType="evenOdd" android:pathData="M10,8H42L44,16H50L54,27H16ZM18,13L19,15.6H36.9L36,13ZM20,19L21,21.6H45.9L45,19ZM10,39H48L54,46.5H16ZM10,51.5H48L54,55H16Z"/>
+    <path android:fillColor="#fff" android:fillAlpha="0.5" android:pathData="M42,8L44,16H50ZM16,27H54L48,39H10ZM16,46.5H54L48,51.5H10Z"/>
+  </group>
+</vector>

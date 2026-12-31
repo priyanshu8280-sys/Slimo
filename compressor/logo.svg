@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Slimo</title>
+  <!-- A page folding flat like an accordion: each fold is thinner than the one above. -->
+  <rect width="64" height="64" rx="14" fill="#0f8f7e"/>
+  <path fill="#fff" fill-rule="evenodd" d="M10,8H42L44,16H50L54,27H16ZM18,13L19,15.6H36.9L36,13ZM20,19L21,21.6H45.9L45,19ZM10,39H48L54,46.5H16ZM10,51.5H48L54,55H16Z"/>
+  <path fill="#9fe3d8" d="M42,8L44,16H50ZM16,27H54L48,39H10ZM16,46.5H54L48,51.5H10Z"/>
+</svg>

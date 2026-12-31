@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slimo file compressor</title>
+<meta name="claude:search" content="Slimo is a file compressor for images and PDFs. Drop in JPEG, PNG, WebP, BMP or PDF files; it detects each type by itself, makes the file smaller, checks the result against the original, and offers a before and after view and downloads. Green and white layout with a large drop area. Also known as an image optimizer, photo shrinker or PDF size reducer.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:wght@500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div class="intro">
+      <p class="brand"><img src="logo.svg" alt="" width="64" height="64">Slimo</p>
+      <h1>Compress images and PDFs</h1>
+      <p>Add any file. The type is detected for you, and a smaller version is only kept if it still looks like the original.</p>
+    </div>
+    <label id="drop" for="pick">
+      <svg viewBox="0 0 320 190" aria-hidden="true">
+        <path class="shade" d="M52 166h226l-14 12H66z"/>
+        <g class="sheet"><path class="paper" d="M70 22h82l24 24v98H70z"/><path class="fold" d="M152 22v24h24z"/><path class="line" d="M86 62h60M86 78h74M86 94h74M86 110h46"/></g>
+        <g class="photo"><path class="paper" d="M150 56h110v88H150z"/><path class="sky" d="M158 64h94v72h-94z"/><circle class="sun" cx="230" cy="84" r="9"/><path class="far" d="M158 122l26-30 22 24 14-12 32 28v4h-94z"/><path class="near" d="M158 136v-8c24-12 58-12 94 0v8z"/></g>
+        <path class="plate" d="M44 146h232v20H44z"/><path class="edge" d="M44 146h232v4H44z"/>
+      </svg>
+      <span class="cta"><b>Choose files</b><span>or drop or paste them here</span></span>
+      <small>JPEG, PNG, WebP, BMP and PDF. Files stay on this device.</small>
+      <input id="pick" type="file" multiple accept="image/*,.pdf,application/pdf">
+    </label>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap">
+    <form id="options">
+      <fieldset>
+        <legend>Quality</legend>
+        <div class="seg">
+          <input type="radio" name="level" id="l-exact" value="exact"><label for="l-exact">Exact</label>
+          <input type="radio" name="level" id="l-high" value="high"><label for="l-high">High</label>
+          <input type="radio" name="level" id="l-balanced" value="balanced" checked><label for="l-balanced">Balanced</label>
+          <input type="radio" name="level" id="l-small" value="small"><label for="l-small">Smallest</label>
+        </div>
+        <p id="hint"></p>
+      </fieldset>
+      <div class="checks">
+        <label for="webp"><input type="checkbox" id="webp"> Turn PNG and BMP into WebP when that is smaller</label>
+        <label for="info"><input type="checkbox" id="info" checked> Keep photo details in JPEGs, such as date and location</label>
+      </div>
+    </form>
+
+    <section aria-labelledby="files-h">
+      <div class="bar">
+        <h2 id="files-h">Your files</h2>
+        <p id="total" role="status"></p>
+        <div class="acts"><button id="all" class="main" hidden>Download all (ZIP)</button><button id="clear" hidden>Clear list</button></div>
+      </div>
+      <p id="error" role="alert" hidden></p>
+      <ul id="list"></ul>
+      <div id="empty"><p>Nothing added yet. Results show up here with the size before and after.</p><button id="sample">Try a sample photo</button></div>
+    </section>
+  </div>
+</main>
+
+<dialog id="viewer" aria-labelledby="v-name">
+  <div class="vbar"><h2 id="v-name"></h2><button id="v-zoom" aria-pressed="false">Actual size</button><button id="v-close">Close</button></div>
+  <div id="stage"><div id="pair"><img id="v-new" alt="Compressed version"><img id="v-old" alt="Original version"><i id="split"></i></div></div>
+  <div class="vfoot"><span id="v-a"></span><input type="range" id="slide" min="0" max="100" value="50" aria-label="Move the line between original and compressed"><span id="v-b"></span></div>
+</dialog>
+
+<script src="vendor/codecs.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

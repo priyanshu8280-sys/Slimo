@@ -1,0 +1,9 @@
+# Signing key: never upload these. Anyone who has them can release fake updates of the app.
+android/release.jks
+android/key.properties
+*.jks
+*.keystore
+# The APK is attached to each GitHub release instead.
+*.apk
+node_modules/
+__pycache__/
