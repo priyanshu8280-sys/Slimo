@@ -1,6 +1,6 @@
 {
   const $ = id => document.getElementById(id);
-  const NAMES = { exact: 'Exact', high: 'High', balanced: 'Balanced', small: 'Smallest' };
+  const NAMES = { exact: 'Exact', high: 'High', balanced: 'Balanced', small: 'Smallest', custom: 'Custom' };
   const android = !!window.AndroidSaver;
   const items = [];
   let nextId = 1;
@@ -30,14 +30,20 @@
   // ---------- settings ----------
   const options = () => ({
     level: document.querySelector('[name=level]:checked').value,
+    amount: +$('amount').value,
     format: $('webp').checked ? 'webp' : 'same',
     keepInfo: $('info').checked,
   });
   try {
     const s = JSON.parse(localStorage.getItem('compressor-options'));
-    if (s && NAMES[s.level]) { $('l-' + s.level).checked = true; $('webp').checked = s.format === 'webp'; $('info').checked = s.keepInfo !== false; }
+    if (s && NAMES[s.level]) { $('l-' + s.level).checked = true; $('webp').checked = s.format === 'webp'; $('info').checked = s.keepInfo !== false; if (s.amount) $('amount').value = s.amount; }
   } catch { /* storage unavailable */ }
-  const showHint = () => { $('level-name').textContent = NAMES[options().level]; };
+  const showHint = () => {
+    const o = options(), custom = o.level === 'custom';
+    $('custom').hidden = !custom; $('amount-now').textContent = o.amount;
+    $('level-name').textContent = custom ? `Custom, ${o.amount}` : NAMES[o.level];
+  };
+  $('amount').oninput = showHint; // files are shrunk again when the slider is let go
   $('options').addEventListener('submit', e => e.preventDefault());
   $('options').addEventListener('change', () => {
     showHint();

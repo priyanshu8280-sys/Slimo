@@ -10,6 +10,8 @@ self.COMPRESSOR_ENGINE = function () {
     balanced: { mean: 0.972, low: 0.92,  min: 80, max: 94 },
     small:    { mean: 0.945, low: 0.85,  min: 65, max: 90 },
   };
+  // Custom: the user picks the encoder setting, so it is used as it is and only the score is reported.
+  const levelOf = o => (o.level === 'custom' ? { mean: 0, low: 0, min: o.amount, max: o.amount } : LEVELS[o.level]);
   const WORTH_IT = 0.98; // a re-encoded file must be at least 2% smaller, or the original is kept
 
   // ---------- type detection ----------
@@ -86,7 +88,7 @@ self.COMPRESSOR_ENGINE = function () {
   }
 
   // WebP's scale runs lower than JPEG's for the same look, so its floor sits higher.
-  const webpLevel = o => ({ ...LEVELS[o.level], min: Math.min(92, LEVELS[o.level].min + 8), max: 98 });
+  const webpLevel = o => (o.level === 'custom' ? levelOf(o) : { ...LEVELS[o.level], min: Math.min(92, LEVELS[o.level].min + 8), max: 98 });
   let tick = null; // reports progress from 0 to 1 while a single picture is being worked on
   const passes = (s, L) => s.mean >= L.mean && s.low >= L.low;
 
@@ -185,7 +187,7 @@ self.COMPRESSOR_ENGINE = function () {
     say('Opening', 0.1);
     const img = await C.jpegDecode(b);
     say('Shrinking', 0.2);
-    const r = await search(img, LEVELS[o.level], ...jpegCodec(info.components === 1), b.length);
+    const r = await search(img, levelOf(o), ...jpegCodec(info.components === 1), b.length);
     if (!r) return { bytes: stripped() };
     // mozjpeg writes SOI + APP0; the kept info goes right after those.
     const at = r.bytes[3] === 0xe0 ? 4 + ((r.bytes[4] << 8) | r.bytes[5]) : 2;
@@ -370,7 +372,7 @@ self.COMPRESSOR_ENGINE = function () {
               limit = s.contents.length * 0.7; // lossless source: only switch to JPEG for a clear win
             }
           }
-          const r = img && await search(img, LEVELS[o.level], ...jpegCodec(n === 1), limit);
+          const r = img && await search(img, levelOf(o), ...jpegCodec(n === 1), limit);
           if (r) {
             d.set(N('Filter'), N('DCTDecode'));
             d.delete(N('DecodeParms'));

@@ -14,7 +14,7 @@
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/24px system-ui,Roboto,"Segoe UI",sans-serif;overflow-x:clip}
 h1,h2,p,ul,figure,hr{margin:0;padding:0;border:0;font-weight:500}p{font-weight:400}ul{list-style:none}
-main{max-width:1040px;min-height:100vh;min-height:100dvh;margin:auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column}
+main{max-width:720px;min-height:100vh;min-height:100dvh;margin:auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column}
 #pick{position:absolute;width:1px;height:1px;opacity:0}
 .i{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 small{display:block;font-size:14px;line-height:20px;font-weight:400;color:var(--dim)}
@@ -30,19 +30,12 @@ button:hover{background:var(--soft)}
 :focus-visible,#pick:focus-visible~main .primary,#pick:focus-visible~main .tonal{outline:3px solid var(--accent);outline-offset:3px}
 
 /* home */
-#home{display:grid;gap:24px;padding:24px 0 8px}
+#home{padding:24px 0 8px}
 .lead{display:grid;gap:4px}
 h1{display:flex;align-items:center;gap:12px;font-size:38px;line-height:48px;letter-spacing:-.01em}
 h1 img{border-radius:12px}
 .lead p{padding:4px 0 20px;color:var(--dim);max-width:44ch}
 .lead small{padding:8px 0 0;text-align:center}
-#proof{display:grid;gap:20px;align-content:center;padding:24px;border-radius:28px;background:var(--tint);color:var(--ontint)}
-#proof div{display:grid;grid-template-columns:1fr auto;gap:8px 16px;font-variant-numeric:tabular-nums}
-#proof b{font-weight:500}
-#proof i{grid-column:1/-1;height:20px;border-radius:6px;background:light-dark(#0b7a6b26,#8fd3c926);overflow:hidden}
-#proof u{display:block;height:100%;border-radius:6px;background:var(--accent);transform:scaleX(var(--to));transform-origin:left;animation:shrink 1.1s .35s var(--out) backwards}
-#proof figcaption{font-size:14px;line-height:20px;opacity:.8}
-@keyframes shrink{from{transform:none}}
 
 /* files */
 #top{display:flex;align-items:center;gap:12px;padding:8px 0;position:sticky;top:0;z-index:2;background:var(--bg)}
@@ -83,6 +76,11 @@ details[open] summary output{visibility:hidden}
 details label{display:flex;align-items:center;gap:16px;min-height:64px;padding:8px 0;cursor:pointer}
 details label>span{flex:1;font-weight:500}
 details hr{height:1px;margin:8px 0;background:var(--line)}
+#custom{padding:0 0 12px 40px;animation:fade .2s}
+#custom label{justify-content:space-between;min-height:32px;padding:0;font-weight:500}
+#custom output{font-size:20px;color:var(--accent);font-variant-numeric:tabular-nums}
+#custom input{display:block;width:100%;height:44px;margin:0;accent-color:var(--accent);cursor:pointer}
+#custom div{display:flex;justify-content:space-between;font-size:14px;line-height:20px;color:var(--dim)}
 input[type=radio],input[role=switch]{appearance:none;flex:none;margin:0;cursor:pointer;transition:background-color .15s,border-color .15s}
 input[type=radio]{width:24px;height:24px;border:2px solid var(--dim);border-radius:50%;display:grid;place-items:center}
 input[type=radio]:checked{border-color:var(--accent)}
@@ -119,8 +117,7 @@ dialog button{color:#eef4f2}dialog button:hover{background:#ffffff1a}
 
 @media(min-width:760px){
 main{padding-inline:32px}
-#home{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center;padding:56px 0 24px}
-#proof{min-height:292px;padding:32px;gap:28px}#proof i{height:28px;border-radius:8px}#proof u{border-radius:8px}
+#home{padding-top:48px}
 .lead small{text-align:left}
 details[open]{display:block}
 #dock{display:flex;justify-content:flex-end}#all{width:auto;min-width:280px}
@@ -153,11 +150,6 @@ details[open]{display:block}
       <label for="pick" class="primary">Choose files</label>
       <small>Works offline. Files never leave this device.<span id="drop-hint"> You can also drop or paste them here.</span></small>
     </div>
-    <figure id="proof">
-      <div><b>Photo</b><span>2.54 MB → 886 KB</span><i><u style="--to:.349"></u></i></div>
-      <div><b>PDF with photos</b><span>2.87 MB → 502 KB</span><i><u style="--to:.175"></u></i></div>
-      <figcaption>Two of our test files at Balanced quality</figcaption>
-    </figure>
   </section>
 
   <section id="files" aria-label="Your files" hidden>
@@ -172,6 +164,12 @@ details[open]{display:block}
       <label for="l-balanced"><input type="radio" name="level" id="l-balanced" value="balanced" checked><span>Balanced<small>For everyday use. Looks the same at normal size</small></span></label>
       <label for="l-high"><input type="radio" name="level" id="l-high" value="high"><span>High<small>For printing and editing. Looks the same zoomed in</small></span></label>
       <label for="l-exact"><input type="radio" name="level" id="l-exact" value="exact"><span>Exact<small>No pixel changes. JPEG photos barely shrink</small></span></label>
+      <label for="l-custom"><input type="radio" name="level" id="l-custom" value="custom"><span>Custom<small>Set the quality yourself</small></span></label>
+      <div id="custom" hidden>
+        <label for="amount">Quality<output id="amount-now" for="amount"></output></label>
+        <input type="range" id="amount" min="10" max="95" step="5" value="75">
+        <div><span>Smaller file</span><span>Better quality</span></div>
+      </div>
       <hr>
       <label for="webp"><span>Allow WebP<small>Saves PNG and BMP pictures as WebP when that is smaller</small></span><input type="checkbox" role="switch" id="webp"></label>
       <label for="info"><span>Keep photo details<small>Date, camera and location stay in JPEG photos</small></span><input type="checkbox" role="switch" id="info" checked></label>
@@ -265,6 +263,8 @@ self.COMPRESSOR_ENGINE = function () {
     balanced: { mean: 0.972, low: 0.92,  min: 80, max: 94 },
     small:    { mean: 0.945, low: 0.85,  min: 65, max: 90 },
   };
+  // Custom: the user picks the encoder setting, so it is used as it is and only the score is reported.
+  const levelOf = o => (o.level === 'custom' ? { mean: 0, low: 0, min: o.amount, max: o.amount } : LEVELS[o.level]);
   const WORTH_IT = 0.98; // a re-encoded file must be at least 2% smaller, or the original is kept
 
   // ---------- type detection ----------
@@ -341,7 +341,7 @@ self.COMPRESSOR_ENGINE = function () {
   }
 
   // WebP's scale runs lower than JPEG's for the same look, so its floor sits higher.
-  const webpLevel = o => ({ ...LEVELS[o.level], min: Math.min(92, LEVELS[o.level].min + 8), max: 98 });
+  const webpLevel = o => (o.level === 'custom' ? levelOf(o) : { ...LEVELS[o.level], min: Math.min(92, LEVELS[o.level].min + 8), max: 98 });
   let tick = null; // reports progress from 0 to 1 while a single picture is being worked on
   const passes = (s, L) => s.mean >= L.mean && s.low >= L.low;
 
@@ -440,7 +440,7 @@ self.COMPRESSOR_ENGINE = function () {
     say('Opening', 0.1);
     const img = await C.jpegDecode(b);
     say('Shrinking', 0.2);
-    const r = await search(img, LEVELS[o.level], ...jpegCodec(info.components === 1), b.length);
+    const r = await search(img, levelOf(o), ...jpegCodec(info.components === 1), b.length);
     if (!r) return { bytes: stripped() };
     // mozjpeg writes SOI + APP0; the kept info goes right after those.
     const at = r.bytes[3] === 0xe0 ? 4 + ((r.bytes[4] << 8) | r.bytes[5]) : 2;
@@ -625,7 +625,7 @@ self.COMPRESSOR_ENGINE = function () {
               limit = s.contents.length * 0.7; // lossless source: only switch to JPEG for a clear win
             }
           }
-          const r = img && await search(img, LEVELS[o.level], ...jpegCodec(n === 1), limit);
+          const r = img && await search(img, levelOf(o), ...jpegCodec(n === 1), limit);
           if (r) {
             d.set(N('Filter'), N('DCTDecode'));
             d.delete(N('DecodeParms'));
@@ -694,7 +694,7 @@ self.COMPRESSOR_ENGINE = function () {
 </script>
 <script>{
   const $ = id => document.getElementById(id);
-  const NAMES = { exact: 'Exact', high: 'High', balanced: 'Balanced', small: 'Smallest' };
+  const NAMES = { exact: 'Exact', high: 'High', balanced: 'Balanced', small: 'Smallest', custom: 'Custom' };
   const android = !!window.AndroidSaver;
   const items = [];
   let nextId = 1;
@@ -724,14 +724,20 @@ self.COMPRESSOR_ENGINE = function () {
   // ---------- settings ----------
   const options = () => ({
     level: document.querySelector('[name=level]:checked').value,
+    amount: +$('amount').value,
     format: $('webp').checked ? 'webp' : 'same',
     keepInfo: $('info').checked,
   });
   try {
     const s = JSON.parse(localStorage.getItem('compressor-options'));
-    if (s && NAMES[s.level]) { $('l-' + s.level).checked = true; $('webp').checked = s.format === 'webp'; $('info').checked = s.keepInfo !== false; }
+    if (s && NAMES[s.level]) { $('l-' + s.level).checked = true; $('webp').checked = s.format === 'webp'; $('info').checked = s.keepInfo !== false; if (s.amount) $('amount').value = s.amount; }
   } catch { /* storage unavailable */ }
-  const showHint = () => { $('level-name').textContent = NAMES[options().level]; };
+  const showHint = () => {
+    const o = options(), custom = o.level === 'custom';
+    $('custom').hidden = !custom; $('amount-now').textContent = o.amount;
+    $('level-name').textContent = custom ? `Custom, ${o.amount}` : NAMES[o.level];
+  };
+  $('amount').oninput = showHint; // files are shrunk again when the slider is let go
   $('options').addEventListener('submit', e => e.preventDefault());
   $('options').addEventListener('change', () => {
     showHint();

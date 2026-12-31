@@ -33,11 +33,6 @@
       <label for="pick" class="primary">Choose files</label>
       <small>Works offline. Files never leave this device.<span id="drop-hint"> You can also drop or paste them here.</span></small>
     </div>
-    <figure id="proof">
-      <div><b>Photo</b><span>2.54 MB → 886 KB</span><i><u style="--to:.349"></u></i></div>
-      <div><b>PDF with photos</b><span>2.87 MB → 502 KB</span><i><u style="--to:.175"></u></i></div>
-      <figcaption>Two of our test files at Balanced quality</figcaption>
-    </figure>
   </section>
 
   <section id="files" aria-label="Your files" hidden>
@@ -52,6 +47,12 @@
       <label for="l-balanced"><input type="radio" name="level" id="l-balanced" value="balanced" checked><span>Balanced<small>For everyday use. Looks the same at normal size</small></span></label>
       <label for="l-high"><input type="radio" name="level" id="l-high" value="high"><span>High<small>For printing and editing. Looks the same zoomed in</small></span></label>
       <label for="l-exact"><input type="radio" name="level" id="l-exact" value="exact"><span>Exact<small>No pixel changes. JPEG photos barely shrink</small></span></label>
+      <label for="l-custom"><input type="radio" name="level" id="l-custom" value="custom"><span>Custom<small>Set the quality yourself</small></span></label>
+      <div id="custom" hidden>
+        <label for="amount">Quality<output id="amount-now" for="amount"></output></label>
+        <input type="range" id="amount" min="10" max="95" step="5" value="75">
+        <div><span>Smaller file</span><span>Better quality</span></div>
+      </div>
       <hr>
       <label for="webp"><span>Allow WebP<small>Saves PNG and BMP pictures as WebP when that is smaller</small></span><input type="checkbox" role="switch" id="webp"></label>
       <label for="info"><span>Keep photo details<small>Date, camera and location stay in JPEG photos</small></span><input type="checkbox" role="switch" id="info" checked></label>
