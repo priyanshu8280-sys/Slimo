@@ -51,6 +51,8 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(night ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
     }
 
+    @Override protected void onStart() { super.onStart(); Updater.check(this); }
+
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); paint(); }
 
     private void openPage() {
@@ -60,6 +62,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true); // remembers the chosen quality
         s.setAllowFileAccess(false);
+        s.setBlockNetworkLoads(true); // the page that handles files has no internet access; only Updater does
         web.addJavascriptInterface(new Saver(), "AndroidSaver");
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {

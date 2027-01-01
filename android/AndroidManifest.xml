@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No permissions on purpose: without INTERNET the app cannot send files anywhere. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.slimo.compressor"
-    android:versionCode="6" android:versionName="1.5">
+    android:versionCode="7" android:versionName="1.6">
   <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/>
+  <!-- Used only by Updater, to look for new versions of Slimo and install them. The page that handles files is blocked from the network. -->
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+  <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
   <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:theme="@style/App"
       android:allowBackup="false" android:largeHeap="true" android:enableOnBackInvokedCallback="false">
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
@@ -12,5 +15,6 @@
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
     </activity>
+    <receiver android:name=".UpdateReceiver" android:exported="false"/>
   </application>
 </manifest>

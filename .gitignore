@@ -7,3 +7,4 @@ android/key.properties
 *.apk
 node_modules/
 __pycache__/
+version.json

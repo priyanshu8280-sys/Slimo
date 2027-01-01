@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory() as t:
     run(T('aapt2.exe'), 'compile', '--dir', os.path.join(here, 'res'), '-o', P('res.zip'))
     run(T('aapt2.exe'), 'link', '-I', jar, '--manifest', os.path.join(here, 'AndroidManifest.xml'), '-A', P('assets'), '--java', P('gen'), '-o', P('a.apk'), P('res.zip'))
     run(J('javac'), '-encoding', 'UTF-8', '-nowarn', '-Xlint:-options', '-source', '17', '-target', '17', '-cp', jar, '-d', P('cls'),
-        os.path.join(here, 'MainActivity.java'), *glob.glob(P('gen', '**', 'R.java'), recursive=True))
+        *glob.glob(os.path.join(here, '*.java')), *glob.glob(P('gen', '**', 'R.java'), recursive=True))
     os.mkdir(P('dex'))
     lib('d8.jar', 'com.android.tools.r8.D8', '--release', '--min-api', '29', '--lib', jar, '--output', P('dex'), *glob.glob(P('cls', '**', '*.class'), recursive=True))
     # Rewritten in full (not appended to) so every header is consistent; stored entries stay stored.
