@@ -66,6 +66,7 @@ h1 img{border-radius:12px}
 
 /* quality */
 #options{padding:16px 0 24px}
+#version{padding-top:16px;text-align:center}
 summary{display:flex;align-items:center;gap:8px;min-height:56px;cursor:pointer;list-style:none;border-radius:12px}
 summary::-webkit-details-marker{display:none}
 summary span{flex:1;font-size:20px;line-height:28px;font-weight:500}
@@ -174,6 +175,7 @@ details[open]{display:block}
       <label for="webp"><span>Allow WebP<small>Saves PNG and BMP pictures as WebP when that is smaller</small></span><input type="checkbox" role="switch" id="webp"></label>
       <label for="info"><span>Keep photo details<small>Date, camera and location stay in JPEG photos</small></span><input type="checkbox" role="switch" id="info" checked></label>
     </details>
+    <small id="version" hidden></small>
   </form>
 
   <div id="dock" hidden><button id="all" type="button" class="primary"></button></div>
@@ -1016,6 +1018,7 @@ self.COMPRESSOR_ENGINE = function () {
   addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (f.length) { e.preventDefault(); add(f); } });
 
   if (matchMedia('(pointer: coarse)').matches || android) $('drop-hint').hidden = true; // no drag and drop on phones
+  if (window.AndroidSaver?.version) { $('version').textContent = `Slimo ${window.AndroidSaver.version()}`; $('version').hidden = false; }
   showHint(); layout(); totals();
 }
 </script>

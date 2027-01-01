@@ -57,6 +57,7 @@ h1 img{border-radius:12px}
 
 /* quality */
 #options{padding:16px 0 24px}
+#version{padding-top:16px;text-align:center}
 summary{display:flex;align-items:center;gap:8px;min-height:56px;cursor:pointer;list-style:none;border-radius:12px}
 summary::-webkit-details-marker{display:none}
 summary span{flex:1;font-size:20px;line-height:28px;font-weight:500}

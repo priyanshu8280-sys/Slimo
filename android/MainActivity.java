@@ -127,6 +127,10 @@ public class MainActivity extends Activity {
         private Uri uri;
         private OutputStream out;
 
+        @JavascriptInterface public String version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+            catch (android.content.pm.PackageManager.NameNotFoundException e) { return ""; }
+        }
         @JavascriptInterface public synchronized boolean begin(String name, String mime) {
             cancel();
             ContentValues v = new ContentValues();
