@@ -26,6 +26,11 @@ button:hover{background:var(--soft)}
 #update{min-height:44px;padding:0 16px;font-size:15px;font-variant-numeric:tabular-nums}
 #update:disabled{background:var(--soft);color:var(--dim)}
 
+/* opening: only the folding page shows, and nothing scrolls */
+.intro{overflow:hidden}
+.intro :is(#top,#total,#options,#dock){opacity:0}
+.intro #fold{opacity:0}
+
 /* the folding page */
 #show{display:flex;flex-direction:column;gap:16px;padding:8px 0 16px}
 #fold{order:1;height:clamp(112px,100vh - 604px,248px);height:clamp(112px,100dvh - 604px,248px);aspect-ratio:200/224;margin:auto;overflow:visible;view-transition-name:fold}

@@ -55,13 +55,41 @@
       x += dx; y += 40 * f;
     });
   }
-  function foldTo(to) {
+  function foldTo(to, time = 600) {
     cancelAnimationFrame(folding);
     to = Math.min(1, Math.max(0.08, to));
     if (calm.matches || document.hidden) return paintFold(to);
     const from = folded, t0 = performance.now();
-    const step = t => { const k = Math.min(1, Math.max(0, (t - t0) / 600)); paintFold(from + (to - from) * (1 - (1 - k) ** 4)); if (k < 1) folding = requestAnimationFrame(step); };
+    const step = t => { const k = Math.min(1, Math.max(0, (t - t0) / time)); paintFold(from + (to - from) * (1 - (1 - k) ** 4)); if (k < 1) folding = requestAnimationFrame(step); };
     folding = requestAnimationFrame(step);
+  }
+
+  // Opening: the page lies open in the middle of the screen, folds up, then glides to its place while the rest appears.
+  // Nothing is blocked meanwhile, and a tap skips to the end.
+  function opening() {
+    const body = document.body, fold = $('fold'), pace = 1;
+    if (!body.classList.contains('intro')) return;
+    if (calm.matches) return body.classList.remove('intro');
+    if (document.hidden) return document.addEventListener('visibilitychange', opening, { once: true }); // wait until it can be seen
+    const ease = 'cubic-bezier(.16,1,.3,1)', r = fold.getBoundingClientRect();
+    const scale = Math.min(2.4, 220 / r.height), middle = `translate(${innerWidth / 2 - r.left - r.width / 2}px, ${innerHeight * 0.46 - r.top - r.height / 2}px) scale(${scale})`;
+    let over = false;
+    const settle = quick => {
+      if (over) return;
+      over = true; clearTimeout(wait); removeEventListener('pointerdown', skip);
+      show.cancel(); body.classList.remove('intro');
+      if (items.length) return;
+      foldTo(aim, quick ? 200 : 700 * pace);
+      if (quick) return;
+      fold.animate([{ transform: middle }, { transform: 'none' }], { duration: 700 * pace, easing: ease });
+      ['top', 'total', 'options', 'dock'].forEach((id, i) => $(id).animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 450 * pace, delay: (80 + 60 * i) * pace, easing: ease, fill: 'backwards' }));
+    };
+    const skip = () => settle(true), aim = restAt();
+    cancelAnimationFrame(folding); paintFold(1);
+    const show = fold.animate([{ opacity: 0, transform: `${middle} scale(.92)` }, { opacity: 1, transform: middle }], { duration: 260 * pace, easing: ease, fill: 'forwards' });
+    setTimeout(() => over || foldTo(0.12, 650 * pace), 240 * pace);
+    const wait = setTimeout(settle, 820 * pace);
+    addEventListener('pointerdown', skip);
   }
 
   // ---------- settings ----------
@@ -90,7 +118,12 @@
     document.body.classList.toggle('own', !$('custom').hidden); // the picture makes room for the extra controls
     $('levels').classList.toggle('exact', o.level === 'exact');
     $('hint').textContent = HINTS[o.level]; $('hint').hidden = !HINTS[o.level];
-    if (!items.length) foldTo({ small: 0.3, balanced: 0.52, high: 0.75, exact: 0.95, custom: 0.14 + 0.8 * (o.amount / 100) ** 3, size: Math.min(0.8, 0.14 + 0.2 * Math.max(0, Math.log10(o.target / 1e4 || 1))) }[o.level]);
+    if (!items.length) foldTo(restAt());
+  };
+  // How far the page is folded for the chosen size.
+  const restAt = () => {
+    const o = options();
+    return { small: 0.3, balanced: 0.52, high: 0.75, exact: 0.95, custom: 0.14 + 0.8 * (o.amount / 100) ** 3, size: Math.min(0.8, 0.14 + 0.2 * Math.max(0, Math.log10(o.target / 1e4 || 1))) }[o.level];
   };
   // Tapping any choice, even the one already picked, switches "Do not change the picture" off again.
   document.querySelectorAll('[name=level]').forEach(r => r.addEventListener('click', () => {
@@ -385,5 +418,5 @@
   window.showUpdate = (text, working) => { $('update').textContent = text; $('update').disabled = working; };
   $('update').onclick = () => window.AndroidSaver.checkUpdate();
   if (window.AndroidSaver?.version) { $('version').textContent = `Slimo ${window.AndroidSaver.version()}`; $('version').hidden = false; }
-  layout(); totals();
+  layout(); totals(); opening();
 }

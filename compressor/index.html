@@ -9,6 +9,10 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<script>
+  // Hides the screen until the opening animation in app.js starts. Shows it anyway if that takes too long.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { document.body.classList.add('intro'); setTimeout(() => document.body.classList.remove('intro'), 4000); }
+</script>
 <svg hidden>
   <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></symbol>
