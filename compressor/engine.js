@@ -111,6 +111,39 @@ self.COMPRESSOR_ENGINE = function () {
     return null;
   }
 
+  async function resize(img, scale) {
+    const w = Math.max(1, Math.round(img.width * scale)), h = Math.max(1, Math.round(img.height * scale));
+    const bmp = await createImageBitmap(img, { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' });
+    const ctx = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bmp, 0, 0); bmp.close();
+    return ctx.getImageData(0, 0, w, h);
+  }
+
+  const sizeText = n => (n >= 1e6 ? `${+(n / 1e6).toFixed(2)} MB` : `${+(n / 1e3).toFixed(1)} KB`);
+  const fits = o => `Already under ${sizeText(o.target)}`;
+  const missed = o => `Could not reach ${sizeText(o.target)}. This is as small as it gets`;
+
+  // The clearest picture that fits in `room` bytes. Below quality 45 blocks show, so from there on the picture gets fewer pixels instead.
+  async function fit(img, room, encode, decode) {
+    let scale = 1, pic = img, least = null, step = 0;
+    const size = async q => { tick?.(Math.min(0.9, 0.2 + 0.07 * step++)); return encode(pic, q); };
+    for (let round = 0; round < 10; round++) {
+      let best = await size(45);
+      if (!least || best.length < least.length) least = best;
+      if (best.length <= room) {
+        for (let lo = 47, hi = 95; lo <= hi;) {
+          const mid = (lo + hi) >> 1, bytes = await size(mid);
+          if (bytes.length <= room) { best = bytes; lo = mid + 2; } else hi = mid - 2;
+        }
+        return { bytes: best, fit: true, ...(scale < 1 ? { width: pic.width, height: pic.height } : { score: compare(img, await decode(best)).mean }) };
+      }
+      if (Math.min(pic.width, pic.height) <= 32) break;
+      scale *= Math.min(0.9, Math.max(0.3, Math.sqrt(Math.max(0, room) / best.length) * 1.05));
+      pic = await resize(img, scale);
+    }
+    return { bytes: least, fit: false };
+  }
+
   const viaBrowser = async (bytes, type) => {
     const bmp = await createImageBitmap(new Blob([bytes], { type }));
     const ctx = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d', { willReadFrequently: true });
@@ -176,7 +209,9 @@ self.COMPRESSOR_ENGINE = function () {
   async function doJpeg(b, o, say) {
     const info = readJpeg(b);
     if (!info.scan || !complete(b, info.scan)) throw new Error('Part of this photo is missing, so it cannot be opened');
-    const kept = keptMeta(info, o.keepInfo);
+    let kept = keptMeta(info, o.keepInfo);
+    const weight = () => kept.reduce((n, k) => n + k.length, 0);
+    if (o.level === 'size' && weight() > o.target * 0.3) kept = keptMeta(info, false); // the details alone would fill the file
     const stripped = () => {
       if (o.keepInfo || !info.scan) return b;
       return concat([b.subarray(0, 2), ...info.meta.filter(m => m.kind === 'core').map(m => m.bytes), ...kept,
@@ -184,15 +219,19 @@ self.COMPRESSOR_ENGINE = function () {
     };
     if (o.level === 'exact') return { bytes: stripped(), note: 'The picture was not changed' };
     if (info.components !== 1 && info.components !== 3) return { bytes: stripped(), note: 'This is a photo made for printing, so it was not changed' };
+    if (o.level === 'size' && b.length <= o.target) return { bytes: stripped(), note: fits(o) };
     say('Opening', 0.1);
     const img = await C.jpegDecode(b);
     say('Making it smaller', 0.2);
-    const r = await search(img, levelOf(o), ...jpegCodec(info.components === 1), b.length);
+    const codec = jpegCodec(info.components === 1);
+    const r = o.level === 'size' ? await fit(img, o.target - weight(), ...codec) : await search(img, levelOf(o), ...codec, b.length);
     if (!r) return { bytes: stripped() };
+    if (r.fit === false) r.note = missed(o);
+    if (r.width && info.orientation > 4) [r.width, r.height] = [r.height, r.width];
     // mozjpeg writes SOI + APP0; the kept info goes right after those.
     const at = r.bytes[3] === 0xe0 ? 4 + ((r.bytes[4] << 8) | r.bytes[5]) : 2;
     const bytes = concat([r.bytes.subarray(0, at), ...kept, r.bytes.subarray(at)]);
-    return { bytes, score: r.score.mean };
+    return { ...r, bytes, score: r.score?.mean ?? r.score };
   }
 
   // ---------- PNG, WebP, BMP ----------
@@ -218,11 +257,35 @@ self.COMPRESSOR_ENGINE = function () {
     return best;
   }
 
+  // PNG, BMP and lossless WebP keep every pixel, so reaching a size usually needs another kind of file.
+  async function toSize(img, o) {
+    const room = o.target;
+    let clear = false;
+    for (let i = 3; i < img.data.length; i += 4) if (img.data[i] !== 255) { clear = true; break; }
+    let r, kind = { ext: 'jpg', type: 'JPEG' };
+    if (o.format === 'webp') { r = await fit(img, room, (i, q) => C.webpEncode(i, { quality: q, method: 4 }), x => viaBrowser(x, 'image/webp')); kind = { ext: 'webp', type: 'WebP' }; }
+    else if (!clear) r = await fit(img, room, ...jpegCodec(false));
+    else { // see-through parts would be lost in a JPEG, so it stays a PNG with fewer pixels
+      kind = { ext: 'png', type: 'PNG' };
+      let scale = 0.9, bytes, pic;
+      for (let n = 0; n < 10; n++) {
+        tick?.(0.2 + 0.07 * n);
+        pic = await resize(img, scale); bytes = await C.pngEncode(pic, 2);
+        if (bytes.length <= room || Math.min(pic.width, pic.height) <= 32) break;
+        scale *= Math.min(0.9, Math.max(0.3, Math.sqrt(room / bytes.length) * 1.05));
+      }
+      r = { bytes, fit: bytes.length <= room, width: pic.width, height: pic.height };
+    }
+    return { ...r, ...kind, ...(r.fit ? {} : { note: missed(o) }) };
+  }
+
   async function doPng(b, o, say) {
     if (hasChunk(b, 'acTL')) return { bytes: b, note: 'This picture moves, so it was not changed' };
+    if (o.level === 'size' && b.length <= o.target) return { bytes: b, note: fits(o) };
     say('Making it smaller', 0.3);
     const png = await C.pngOptimise(b, pngLevel(u32(b, 16) * u32(b, 20)));
     const out = { bytes: png, exact: true };
+    if (o.level === 'size') return png.length <= o.target ? out : toSize(await viaBrowser(b, 'image/png'), o);
     if (o.format === 'webp' && b[24] !== 16) {
       say('Making it smaller', 0.5);
       const w = await toWebp(await viaBrowser(b, 'image/png'), o, png.length, true);
@@ -234,10 +297,12 @@ self.COMPRESSOR_ENGINE = function () {
   async function doWebp(b, o, say) {
     const head = text(b, 12, Math.min(b.length - 12, 4096));
     if (head.includes('ANIM')) return { bytes: b, note: 'This picture moves, so it was not changed' };
+    if (o.level === 'size' && b.length <= o.target) return { bytes: b, note: fits(o) };
     say('Making it smaller', 0.2);
     const lossless = head.includes('VP8L');
     if (!lossless && o.level === 'exact') return { bytes: b, note: 'The picture was not changed' };
     const img = await viaBrowser(b, 'image/webp');
+    if (o.level === 'size') return toSize(img, { ...o, format: 'webp' });
     if (lossless) return toWebp(img, o, b.length, false);
     const r = await search(img, webpLevel(o), (i, q) => C.webpEncode(i, { quality: q, method: 5 }), x => viaBrowser(x, 'image/webp'), b.length);
     return r ? { bytes: r.bytes, score: r.score.mean } : { bytes: b };
@@ -247,6 +312,7 @@ self.COMPRESSOR_ENGINE = function () {
     say('Making it smaller', 0.3);
     const img = await viaBrowser(b, 'image/bmp');
     const png = { bytes: await C.pngEncode(img, pngLevel(img.width * img.height)), exact: true, ext: 'png', type: 'PNG' };
+    if (o.level === 'size') return b.length <= o.target ? { bytes: b, note: fits(o) } : png.bytes.length <= o.target ? png : toSize(img, o);
     if (o.format !== 'webp') return png;
     const w = await toWebp(img, o, png.bytes.length, true);
     return w.bytes.length < png.bytes.length ? { ...w, ext: 'webp', type: 'WebP' } : png;
@@ -278,7 +344,24 @@ self.COMPRESSOR_ENGINE = function () {
     return out;
   }
 
+  // For a chosen size: from the gentlest setting to the strongest. Each try starts again from the original file.
+  const STEPS = [{ level: 'exact' }, ...[[92], [85], [78], [70], [60], [50], [45, 0.8], [45, 0.6], [45, 0.45], [40, 0.33], [40, 0.22], [35, 0.14]]
+    .map(([amount, scale = 1]) => ({ level: 'custom', amount, scale }))];
+  async function doPdfToSize(b, o, say) {
+    if (b.length <= o.target) return { bytes: b, note: fits(o) };
+    let lo = 0, hi = STEPS.length - 1, best = null, least = null;
+    for (let n = 0; lo <= hi; n++) {
+      const mid = (lo + hi) >> 1;
+      const r = await doPdf(b, { ...o, ...STEPS[mid] }, (stage, p) => say('Making it smaller', (n + p) / 4));
+      if (r.note) return r; // signed, or not safe to change
+      if (!least || r.bytes.length < least.bytes.length) least = r;
+      if (r.bytes.length <= o.target) { best = { ...r, fit: true }; hi = mid - 1; } else lo = mid + 1;
+    }
+    return best || { ...least, fit: false, note: missed(o) };
+  }
+
   async function doPdf(b, o, say) {
+    if (o.level === 'size') return doPdfToSize(b, o, say);
     tick = null; // the PDF reports its own progress, part by part
     let doc;
     say('Opening', 0.05);
@@ -372,10 +455,13 @@ self.COMPRESSOR_ENGINE = function () {
               limit = s.contents.length * 0.7; // lossless source: only switch to JPEG for a clear win
             }
           }
+          const shrink = img && o.scale < 1 && Math.min(img.width, img.height) * o.scale >= 48;
+          if (shrink) img = await resize(img, o.scale);
           const r = img && await search(img, levelOf(o), ...jpegCodec(n === 1), limit);
           if (r) {
             d.set(N('Filter'), N('DCTDecode'));
             d.delete(N('DecodeParms'));
+            if (shrink) { d.set(N('Width'), PDFNumber.of(img.width)); d.set(N('Height'), PDFNumber.of(img.height)); done.shrunk = true; }
             ctx.assign(ref, PDFRawStream.of(d, r.bytes));
             done.images++; done.scores.push(r.score.mean);
             continue;
@@ -400,7 +486,7 @@ self.COMPRESSOR_ENGINE = function () {
     if (again.getPageCount() !== pages) return { bytes: b, pages, note: 'This PDF could not be made smaller safely, so it was not changed' };
     return {
       bytes, pages, images: done.images, duplicates: done.duplicates, exact: !done.images,
-      score: done.scores.length ? Math.min(...done.scores) : undefined,
+      score: done.scores.length && !done.shrunk ? Math.min(...done.scores) : undefined,
     };
   }
 
@@ -418,6 +504,7 @@ self.COMPRESSOR_ENGINE = function () {
   self.onmessage = async ({ data: { id, file, options } }) => {
     const say = (stage, progress) => postMessage(progress === undefined ? { id, stage } : { id, stage, progress });
     tick = progress => postMessage({ id, progress });
+    const toTarget = options.level === 'size'; // here every byte counts
     try {
       const b = new Uint8Array(await file.arrayBuffer());
       if (!b.length) throw new Error('This file is empty');
@@ -430,7 +517,7 @@ self.COMPRESSOR_ENGINE = function () {
         if (type === 'PDF' && /^This PDF/.test(e.message)) throw e;
         throw new Error(e instanceof RangeError || /memory/i.test(e.message) ? 'This file is too big to open here' : `This ${type} is broken and cannot be opened`);
       }
-      const smaller = r.bytes.length < b.length * (r.exact ? 1 : WORTH_IT);
+      const smaller = r.bytes.length < b.length * (r.exact || toTarget ? 1 : WORTH_IT);
       const { bytes, type: newType, ext: newExt, ...info } = r;
       const ext = smaller && newExt || EXT[type];
       postMessage({ id, done: true, ...info, smaller, ext, outType: smaller && newType || type, size: b.length,

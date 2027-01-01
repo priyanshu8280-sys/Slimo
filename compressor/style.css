@@ -33,6 +33,7 @@ button:hover{background:var(--soft)}
 .shade{fill:light-dark(#9fe3d8,#06312d)}
 h1{font-size:34px;line-height:40px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;text-wrap:balance}
 #total p{padding-top:4px;color:var(--dim);font-variant-numeric:tabular-nums}
+body.own:not(.has) #fold{height:clamp(56px,100vh - 740px,160px);height:clamp(56px,100dvh - 740px,160px)}
 .has #show{flex-direction:row;align-items:center;gap:20px;padding:12px 0 16px}
 .has #fold{order:0;width:88px;height:auto;margin:0;flex:none}
 .has #total{flex:1}.has h1{font-size:30px;line-height:36px}
@@ -71,9 +72,15 @@ legend{padding:0 0 12px;font-size:20px;line-height:28px;font-weight:500}
 .exact .seg input:checked+span{background:none;color:inherit}
 #hint{padding:12px 0 4px;min-height:60px;font-size:15px;line-height:22px;color:var(--dim)}
 #custom{padding-top:8px;animation:fade .2s}
-#custom input{display:block;width:100%;height:44px;margin:0;accent-color:var(--accent);cursor:pointer}
-#custom div{display:flex;justify-content:space-between;align-items:center;font-size:14px;line-height:24px;color:var(--dim)}
-#custom output{font-size:20px;font-weight:500;color:var(--accent);font-variant-numeric:tabular-nums}
+.seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+#amount{display:block;width:100%;height:44px;margin:8px 0 0;accent-color:var(--accent);cursor:pointer}
+.ends{display:flex;justify-content:space-between;align-items:center;font-size:14px;line-height:24px;color:var(--dim)}
+#amount-now{font-size:20px;font-weight:500;color:var(--accent);font-variant-numeric:tabular-nums}
+#bysize{padding-top:16px}#bysize>label{font-weight:500}
+.amount{display:grid;grid-template-columns:minmax(0,1fr) 152px;gap:12px;padding-top:8px}
+#size{min-height:56px;padding:0 16px;border:2px solid var(--line);border-radius:18px;background:none;color:var(--ink);font:500 24px/32px system-ui,Roboto,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+#size:focus{outline:none;border-color:var(--accent)}
+body:has(#size:focus) #dock{position:static} /* keeps the box in view above the keyboard */
 #version{padding-top:16px;text-align:center}
 summary{display:flex;align-items:center;gap:8px;min-height:56px;cursor:pointer;list-style:none;border-radius:12px}
 summary::-webkit-details-marker{display:none}

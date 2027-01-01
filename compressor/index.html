@@ -55,8 +55,24 @@
       </div>
       <p id="hint"></p>
       <div id="custom" hidden>
-        <input type="range" id="amount" min="10" max="95" step="5" value="75" aria-label="Picture quality">
-        <div><span>Smaller file</span><output id="amount-now" for="amount"></output><span>Clearer picture</span></div>
+        <div class="seg two">
+          <label><input type="radio" name="by" id="by-look" value="look" checked><span>By look</span></label>
+          <label><input type="radio" name="by" id="by-size" value="size"><span>By file size</span></label>
+        </div>
+        <div id="look">
+          <input type="range" id="amount" min="10" max="95" step="5" value="75" aria-label="Picture quality">
+          <div class="ends"><span>Smaller file</span><output id="amount-now" for="amount"></output><span>Clearer picture</span></div>
+        </div>
+        <div id="bysize" hidden>
+          <label for="size">Make each file smaller than</label>
+          <div class="amount">
+            <input type="text" id="size" inputmode="decimal" autocomplete="off" maxlength="6" value="200" enterkeyhint="done">
+            <div class="seg two">
+              <label><input type="radio" name="unit" id="u-kb" value="1000" checked><span>KB</span></label>
+              <label><input type="radio" name="unit" id="u-mb" value="1000000"><span>MB</span></label>
+            </div>
+          </div>
+        </div>
       </div>
     </fieldset>
     <details>

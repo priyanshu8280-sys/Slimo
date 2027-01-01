@@ -5,6 +5,7 @@
     balanced: 'For everyday use. Looks the same unless you zoom in a lot',
     high: 'For printing. Looks the same even when you zoom in',
     custom: '',
+    size: '',
     exact: 'Nothing in the picture changes. To make files smaller, tap a choice above',
   };
   const android = !!window.AndroidSaver;
@@ -64,8 +65,12 @@
   }
 
   // ---------- settings ----------
+  // The typed size in bytes, or 0 if it is not a number. 1 KB is counted as 1000 bytes, so the file passes wherever the limit is checked.
+  const target = () => Math.floor((parseFloat($('size').value.replace(',', '.')) || 0) * ($('u-mb').checked ? 1e6 : 1e3));
   const options = () => ({
-    level: $('exact').checked ? 'exact' : document.querySelector('[name=level]:checked').value,
+    level: $('exact').checked ? 'exact' : $('l-custom').checked && $('by-size').checked ? 'size' : document.querySelector('[name=level]:checked').value,
+    target: target(),
+    size: $('size').value, unit: $('u-mb').checked ? 'mb' : 'kb',
     amount: +$('amount').value,
     format: $('webp').checked ? 'webp' : 'same',
     keepInfo: $('info').checked,
@@ -73,24 +78,31 @@
   try {
     const s = JSON.parse(localStorage.getItem('compressor-options'));
     if (s && s.level in HINTS) {
-      if (s.level === 'exact') $('exact').checked = true; else $('l-' + s.level).checked = true;
+      if (s.level === 'exact') $('exact').checked = true; else $('l-' + (s.level === 'size' ? 'custom' : s.level)).checked = true;
+      if (s.level === 'size') $('by-size').checked = true;
+      if (s.size) { $('size').value = s.size; $(s.unit === 'mb' ? 'u-mb' : 'u-kb').checked = true; }
       $('webp').checked = s.format === 'webp'; $('info').checked = s.keepInfo !== false; if (s.amount) $('amount').value = s.amount;
     }
   } catch { /* storage unavailable */ }
   const showHint = () => {
     const o = options();
-    $('custom').hidden = o.level !== 'custom'; $('amount-now').textContent = o.amount;
+    $('custom').hidden = !['custom', 'size'].includes(o.level); $('look').hidden = o.level === 'size'; $('bysize').hidden = o.level !== 'size'; $('amount-now').textContent = o.amount;
+    document.body.classList.toggle('own', !$('custom').hidden); // the picture makes room for the extra controls
     $('levels').classList.toggle('exact', o.level === 'exact');
     $('hint').textContent = HINTS[o.level]; $('hint').hidden = !HINTS[o.level];
-    if (!items.length) foldTo({ small: 0.3, balanced: 0.52, high: 0.75, exact: 0.95, custom: 0.14 + 0.8 * (o.amount / 100) ** 3 }[o.level]);
+    if (!items.length) foldTo({ small: 0.3, balanced: 0.52, high: 0.75, exact: 0.95, custom: 0.14 + 0.8 * (o.amount / 100) ** 3, size: Math.min(0.8, 0.14 + 0.2 * Math.max(0, Math.log10(o.target / 1e4 || 1))) }[o.level]);
   };
   // Tapping any choice, even the one already picked, switches "Do not change the picture" off again.
   document.querySelectorAll('[name=level]').forEach(r => r.addEventListener('click', () => {
     if ($('exact').checked) { $('exact').checked = false; $('options').dispatchEvent(new Event('change')); }
   }));
   $('amount').oninput = showHint; // files are shrunk again when the slider is let go
-  $('options').addEventListener('submit', e => e.preventDefault());
+  $('options').addEventListener('submit', e => { e.preventDefault(); $('size').blur(); });
+  let goodSize = $('size').value;
+  $('size').onfocus = () => $('size').select();
   $('options').addEventListener('change', () => {
+    if (target() >= 1000) goodSize = $('size').value;
+    else { $('size').value = goodSize; tell('Type a size, like 200 KB'); }
     showHint();
     try { localStorage.setItem('compressor-options', JSON.stringify(options())); } catch { /* fine */ }
     items.forEach(start);
@@ -105,7 +117,7 @@
   function start(it) {
     const slot = pool.find(s => s.item === it);
     if (slot) stop(slot);
-    Object.assign(it, { state: 'waiting', stage: 'Waiting', progress: 0, saved: false, blob: null, error: null, note: null, score: undefined, images: 0, duplicates: 0, exact: false, smaller: false });
+    Object.assign(it, { state: 'waiting', stage: 'Waiting', progress: 0, saved: false, blob: null, error: null, note: null, score: undefined, images: 0, duplicates: 0, width: 0, height: 0, fit: undefined, exact: false, smaller: false });
     draw(it);
   }
   function stop(slot) { slot.worker?.terminate(); slot.worker = slot.item = null; }
@@ -165,7 +177,8 @@
     if (it.note) return it.note;
     if (!it.smaller) return 'This file is already small, so it was not changed';
     const look = it.exact ? 'Looks exactly the same' : it.score ? `${(Math.floor(it.score * 1000) / 10).toFixed(1)}% same as before` : '';
-    return it.outType !== it.type ? `${look}. Saved as ${it.outType}` : look;
+    const parts = [look, it.width && `Now ${it.width} × ${it.height}`, it.outType !== it.type && `Saved as ${it.outType === 'JPEG' ? 'JPG' : it.outType}`].filter(Boolean);
+    return parts.join('. ') || 'Pictures inside were made smaller';
   }
 
   // Each row is built once and then only updated, so bars and buttons move smoothly and keep focus.
@@ -245,7 +258,7 @@
     const [big, small] = $('total').children, n = items.length;
     if (!n) { big.textContent = 'Make photos and PDFs smaller'; small.textContent = 'You get a smaller copy. Your own file is not changed'; $('all').hidden = true; $('dock').hidden = false; showHint(); return; }
     big.textContent = left ? `Making ${n === 1 ? 'it' : 'them'} smaller` : a > b ? `${fmt(a - b)} saved` : done.length ? 'Already small' : 'This did not work';
-    small.textContent = left ? `File ${Math.min(n, n - left + 1)} of ${n}` : a > b ? `${fmt(a)} is now ${fmt(b)}` : done.length ? 'Try "Very small" below' : 'Choose a photo or a PDF';
+    small.textContent = left ? `File ${Math.min(n, n - left + 1)} of ${n}` : a > b ? `${fmt(a)} is now ${fmt(b)}` : done.length ? (options().level === 'size' ? 'No change was needed' : 'Try "Very small" below') : 'Choose a photo or a PDF';
     if (!left) foldTo(a ? b / a : 1); else progress();
     $('dock').hidden = !left && !better; $('all').hidden = false;
     if (!saving_all) $('all').disabled = left > 0;

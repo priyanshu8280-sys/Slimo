@@ -42,6 +42,7 @@ button:hover{background:var(--soft)}
 .shade{fill:light-dark(#9fe3d8,#06312d)}
 h1{font-size:34px;line-height:40px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;text-wrap:balance}
 #total p{padding-top:4px;color:var(--dim);font-variant-numeric:tabular-nums}
+body.own:not(.has) #fold{height:clamp(56px,100vh - 740px,160px);height:clamp(56px,100dvh - 740px,160px)}
 .has #show{flex-direction:row;align-items:center;gap:20px;padding:12px 0 16px}
 .has #fold{order:0;width:88px;height:auto;margin:0;flex:none}
 .has #total{flex:1}.has h1{font-size:30px;line-height:36px}
@@ -80,9 +81,15 @@ legend{padding:0 0 12px;font-size:20px;line-height:28px;font-weight:500}
 .exact .seg input:checked+span{background:none;color:inherit}
 #hint{padding:12px 0 4px;min-height:60px;font-size:15px;line-height:22px;color:var(--dim)}
 #custom{padding-top:8px;animation:fade .2s}
-#custom input{display:block;width:100%;height:44px;margin:0;accent-color:var(--accent);cursor:pointer}
-#custom div{display:flex;justify-content:space-between;align-items:center;font-size:14px;line-height:24px;color:var(--dim)}
-#custom output{font-size:20px;font-weight:500;color:var(--accent);font-variant-numeric:tabular-nums}
+.seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+#amount{display:block;width:100%;height:44px;margin:8px 0 0;accent-color:var(--accent);cursor:pointer}
+.ends{display:flex;justify-content:space-between;align-items:center;font-size:14px;line-height:24px;color:var(--dim)}
+#amount-now{font-size:20px;font-weight:500;color:var(--accent);font-variant-numeric:tabular-nums}
+#bysize{padding-top:16px}#bysize>label{font-weight:500}
+.amount{display:grid;grid-template-columns:minmax(0,1fr) 152px;gap:12px;padding-top:8px}
+#size{min-height:56px;padding:0 16px;border:2px solid var(--line);border-radius:18px;background:none;color:var(--ink);font:500 24px/32px system-ui,Roboto,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+#size:focus{outline:none;border-color:var(--accent)}
+body:has(#size:focus) #dock{position:static} /* keeps the box in view above the keyboard */
 #version{padding-top:16px;text-align:center}
 summary{display:flex;align-items:center;gap:8px;min-height:56px;cursor:pointer;list-style:none;border-radius:12px}
 summary::-webkit-details-marker{display:none}
@@ -177,8 +184,24 @@ body:not(.has) h1{font-size:44px;line-height:48px}
       </div>
       <p id="hint"></p>
       <div id="custom" hidden>
-        <input type="range" id="amount" min="10" max="95" step="5" value="75" aria-label="Picture quality">
-        <div><span>Smaller file</span><output id="amount-now" for="amount"></output><span>Clearer picture</span></div>
+        <div class="seg two">
+          <label><input type="radio" name="by" id="by-look" value="look" checked><span>By look</span></label>
+          <label><input type="radio" name="by" id="by-size" value="size"><span>By file size</span></label>
+        </div>
+        <div id="look">
+          <input type="range" id="amount" min="10" max="95" step="5" value="75" aria-label="Picture quality">
+          <div class="ends"><span>Smaller file</span><output id="amount-now" for="amount"></output><span>Clearer picture</span></div>
+        </div>
+        <div id="bysize" hidden>
+          <label for="size">Make each file smaller than</label>
+          <div class="amount">
+            <input type="text" id="size" inputmode="decimal" autocomplete="off" maxlength="6" value="200" enterkeyhint="done">
+            <div class="seg two">
+              <label><input type="radio" name="unit" id="u-kb" value="1000" checked><span>KB</span></label>
+              <label><input type="radio" name="unit" id="u-mb" value="1000000"><span>MB</span></label>
+            </div>
+          </div>
+        </div>
       </div>
     </fieldset>
     <details>
@@ -382,6 +405,39 @@ self.COMPRESSOR_ENGINE = function () {
     return null;
   }
 
+  async function resize(img, scale) {
+    const w = Math.max(1, Math.round(img.width * scale)), h = Math.max(1, Math.round(img.height * scale));
+    const bmp = await createImageBitmap(img, { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' });
+    const ctx = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bmp, 0, 0); bmp.close();
+    return ctx.getImageData(0, 0, w, h);
+  }
+
+  const sizeText = n => (n >= 1e6 ? `${+(n / 1e6).toFixed(2)} MB` : `${+(n / 1e3).toFixed(1)} KB`);
+  const fits = o => `Already under ${sizeText(o.target)}`;
+  const missed = o => `Could not reach ${sizeText(o.target)}. This is as small as it gets`;
+
+  // The clearest picture that fits in `room` bytes. Below quality 45 blocks show, so from there on the picture gets fewer pixels instead.
+  async function fit(img, room, encode, decode) {
+    let scale = 1, pic = img, least = null, step = 0;
+    const size = async q => { tick?.(Math.min(0.9, 0.2 + 0.07 * step++)); return encode(pic, q); };
+    for (let round = 0; round < 10; round++) {
+      let best = await size(45);
+      if (!least || best.length < least.length) least = best;
+      if (best.length <= room) {
+        for (let lo = 47, hi = 95; lo <= hi;) {
+          const mid = (lo + hi) >> 1, bytes = await size(mid);
+          if (bytes.length <= room) { best = bytes; lo = mid + 2; } else hi = mid - 2;
+        }
+        return { bytes: best, fit: true, ...(scale < 1 ? { width: pic.width, height: pic.height } : { score: compare(img, await decode(best)).mean }) };
+      }
+      if (Math.min(pic.width, pic.height) <= 32) break;
+      scale *= Math.min(0.9, Math.max(0.3, Math.sqrt(Math.max(0, room) / best.length) * 1.05));
+      pic = await resize(img, scale);
+    }
+    return { bytes: least, fit: false };
+  }
+
   const viaBrowser = async (bytes, type) => {
     const bmp = await createImageBitmap(new Blob([bytes], { type }));
     const ctx = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d', { willReadFrequently: true });
@@ -447,7 +503,9 @@ self.COMPRESSOR_ENGINE = function () {
   async function doJpeg(b, o, say) {
     const info = readJpeg(b);
     if (!info.scan || !complete(b, info.scan)) throw new Error('Part of this photo is missing, so it cannot be opened');
-    const kept = keptMeta(info, o.keepInfo);
+    let kept = keptMeta(info, o.keepInfo);
+    const weight = () => kept.reduce((n, k) => n + k.length, 0);
+    if (o.level === 'size' && weight() > o.target * 0.3) kept = keptMeta(info, false); // the details alone would fill the file
     const stripped = () => {
       if (o.keepInfo || !info.scan) return b;
       return concat([b.subarray(0, 2), ...info.meta.filter(m => m.kind === 'core').map(m => m.bytes), ...kept,
@@ -455,15 +513,19 @@ self.COMPRESSOR_ENGINE = function () {
     };
     if (o.level === 'exact') return { bytes: stripped(), note: 'The picture was not changed' };
     if (info.components !== 1 && info.components !== 3) return { bytes: stripped(), note: 'This is a photo made for printing, so it was not changed' };
+    if (o.level === 'size' && b.length <= o.target) return { bytes: stripped(), note: fits(o) };
     say('Opening', 0.1);
     const img = await C.jpegDecode(b);
     say('Making it smaller', 0.2);
-    const r = await search(img, levelOf(o), ...jpegCodec(info.components === 1), b.length);
+    const codec = jpegCodec(info.components === 1);
+    const r = o.level === 'size' ? await fit(img, o.target - weight(), ...codec) : await search(img, levelOf(o), ...codec, b.length);
     if (!r) return { bytes: stripped() };
+    if (r.fit === false) r.note = missed(o);
+    if (r.width && info.orientation > 4) [r.width, r.height] = [r.height, r.width];
     // mozjpeg writes SOI + APP0; the kept info goes right after those.
     const at = r.bytes[3] === 0xe0 ? 4 + ((r.bytes[4] << 8) | r.bytes[5]) : 2;
     const bytes = concat([r.bytes.subarray(0, at), ...kept, r.bytes.subarray(at)]);
-    return { bytes, score: r.score.mean };
+    return { ...r, bytes, score: r.score?.mean ?? r.score };
   }
 
   // ---------- PNG, WebP, BMP ----------
@@ -489,11 +551,35 @@ self.COMPRESSOR_ENGINE = function () {
     return best;
   }
 
+  // PNG, BMP and lossless WebP keep every pixel, so reaching a size usually needs another kind of file.
+  async function toSize(img, o) {
+    const room = o.target;
+    let clear = false;
+    for (let i = 3; i < img.data.length; i += 4) if (img.data[i] !== 255) { clear = true; break; }
+    let r, kind = { ext: 'jpg', type: 'JPEG' };
+    if (o.format === 'webp') { r = await fit(img, room, (i, q) => C.webpEncode(i, { quality: q, method: 4 }), x => viaBrowser(x, 'image/webp')); kind = { ext: 'webp', type: 'WebP' }; }
+    else if (!clear) r = await fit(img, room, ...jpegCodec(false));
+    else { // see-through parts would be lost in a JPEG, so it stays a PNG with fewer pixels
+      kind = { ext: 'png', type: 'PNG' };
+      let scale = 0.9, bytes, pic;
+      for (let n = 0; n < 10; n++) {
+        tick?.(0.2 + 0.07 * n);
+        pic = await resize(img, scale); bytes = await C.pngEncode(pic, 2);
+        if (bytes.length <= room || Math.min(pic.width, pic.height) <= 32) break;
+        scale *= Math.min(0.9, Math.max(0.3, Math.sqrt(room / bytes.length) * 1.05));
+      }
+      r = { bytes, fit: bytes.length <= room, width: pic.width, height: pic.height };
+    }
+    return { ...r, ...kind, ...(r.fit ? {} : { note: missed(o) }) };
+  }
+
   async function doPng(b, o, say) {
     if (hasChunk(b, 'acTL')) return { bytes: b, note: 'This picture moves, so it was not changed' };
+    if (o.level === 'size' && b.length <= o.target) return { bytes: b, note: fits(o) };
     say('Making it smaller', 0.3);
     const png = await C.pngOptimise(b, pngLevel(u32(b, 16) * u32(b, 20)));
     const out = { bytes: png, exact: true };
+    if (o.level === 'size') return png.length <= o.target ? out : toSize(await viaBrowser(b, 'image/png'), o);
     if (o.format === 'webp' && b[24] !== 16) {
       say('Making it smaller', 0.5);
       const w = await toWebp(await viaBrowser(b, 'image/png'), o, png.length, true);
@@ -505,10 +591,12 @@ self.COMPRESSOR_ENGINE = function () {
   async function doWebp(b, o, say) {
     const head = text(b, 12, Math.min(b.length - 12, 4096));
     if (head.includes('ANIM')) return { bytes: b, note: 'This picture moves, so it was not changed' };
+    if (o.level === 'size' && b.length <= o.target) return { bytes: b, note: fits(o) };
     say('Making it smaller', 0.2);
     const lossless = head.includes('VP8L');
     if (!lossless && o.level === 'exact') return { bytes: b, note: 'The picture was not changed' };
     const img = await viaBrowser(b, 'image/webp');
+    if (o.level === 'size') return toSize(img, { ...o, format: 'webp' });
     if (lossless) return toWebp(img, o, b.length, false);
     const r = await search(img, webpLevel(o), (i, q) => C.webpEncode(i, { quality: q, method: 5 }), x => viaBrowser(x, 'image/webp'), b.length);
     return r ? { bytes: r.bytes, score: r.score.mean } : { bytes: b };
@@ -518,6 +606,7 @@ self.COMPRESSOR_ENGINE = function () {
     say('Making it smaller', 0.3);
     const img = await viaBrowser(b, 'image/bmp');
     const png = { bytes: await C.pngEncode(img, pngLevel(img.width * img.height)), exact: true, ext: 'png', type: 'PNG' };
+    if (o.level === 'size') return b.length <= o.target ? { bytes: b, note: fits(o) } : png.bytes.length <= o.target ? png : toSize(img, o);
     if (o.format !== 'webp') return png;
     const w = await toWebp(img, o, png.bytes.length, true);
     return w.bytes.length < png.bytes.length ? { ...w, ext: 'webp', type: 'WebP' } : png;
@@ -549,7 +638,24 @@ self.COMPRESSOR_ENGINE = function () {
     return out;
   }
 
+  // For a chosen size: from the gentlest setting to the strongest. Each try starts again from the original file.
+  const STEPS = [{ level: 'exact' }, ...[[92], [85], [78], [70], [60], [50], [45, 0.8], [45, 0.6], [45, 0.45], [40, 0.33], [40, 0.22], [35, 0.14]]
+    .map(([amount, scale = 1]) => ({ level: 'custom', amount, scale }))];
+  async function doPdfToSize(b, o, say) {
+    if (b.length <= o.target) return { bytes: b, note: fits(o) };
+    let lo = 0, hi = STEPS.length - 1, best = null, least = null;
+    for (let n = 0; lo <= hi; n++) {
+      const mid = (lo + hi) >> 1;
+      const r = await doPdf(b, { ...o, ...STEPS[mid] }, (stage, p) => say('Making it smaller', (n + p) / 4));
+      if (r.note) return r; // signed, or not safe to change
+      if (!least || r.bytes.length < least.bytes.length) least = r;
+      if (r.bytes.length <= o.target) { best = { ...r, fit: true }; hi = mid - 1; } else lo = mid + 1;
+    }
+    return best || { ...least, fit: false, note: missed(o) };
+  }
+
   async function doPdf(b, o, say) {
+    if (o.level === 'size') return doPdfToSize(b, o, say);
     tick = null; // the PDF reports its own progress, part by part
     let doc;
     say('Opening', 0.05);
@@ -643,10 +749,13 @@ self.COMPRESSOR_ENGINE = function () {
               limit = s.contents.length * 0.7; // lossless source: only switch to JPEG for a clear win
             }
           }
+          const shrink = img && o.scale < 1 && Math.min(img.width, img.height) * o.scale >= 48;
+          if (shrink) img = await resize(img, o.scale);
           const r = img && await search(img, levelOf(o), ...jpegCodec(n === 1), limit);
           if (r) {
             d.set(N('Filter'), N('DCTDecode'));
             d.delete(N('DecodeParms'));
+            if (shrink) { d.set(N('Width'), PDFNumber.of(img.width)); d.set(N('Height'), PDFNumber.of(img.height)); done.shrunk = true; }
             ctx.assign(ref, PDFRawStream.of(d, r.bytes));
             done.images++; done.scores.push(r.score.mean);
             continue;
@@ -671,7 +780,7 @@ self.COMPRESSOR_ENGINE = function () {
     if (again.getPageCount() !== pages) return { bytes: b, pages, note: 'This PDF could not be made smaller safely, so it was not changed' };
     return {
       bytes, pages, images: done.images, duplicates: done.duplicates, exact: !done.images,
-      score: done.scores.length ? Math.min(...done.scores) : undefined,
+      score: done.scores.length && !done.shrunk ? Math.min(...done.scores) : undefined,
     };
   }
 
@@ -689,6 +798,7 @@ self.COMPRESSOR_ENGINE = function () {
   self.onmessage = async ({ data: { id, file, options } }) => {
     const say = (stage, progress) => postMessage(progress === undefined ? { id, stage } : { id, stage, progress });
     tick = progress => postMessage({ id, progress });
+    const toTarget = options.level === 'size'; // here every byte counts
     try {
       const b = new Uint8Array(await file.arrayBuffer());
       if (!b.length) throw new Error('This file is empty');
@@ -701,7 +811,7 @@ self.COMPRESSOR_ENGINE = function () {
         if (type === 'PDF' && /^This PDF/.test(e.message)) throw e;
         throw new Error(e instanceof RangeError || /memory/i.test(e.message) ? 'This file is too big to open here' : `This ${type} is broken and cannot be opened`);
       }
-      const smaller = r.bytes.length < b.length * (r.exact ? 1 : WORTH_IT);
+      const smaller = r.bytes.length < b.length * (r.exact || toTarget ? 1 : WORTH_IT);
       const { bytes, type: newType, ext: newExt, ...info } = r;
       const ext = smaller && newExt || EXT[type];
       postMessage({ id, done: true, ...info, smaller, ext, outType: smaller && newType || type, size: b.length,
@@ -717,6 +827,7 @@ self.COMPRESSOR_ENGINE = function () {
     balanced: 'For everyday use. Looks the same unless you zoom in a lot',
     high: 'For printing. Looks the same even when you zoom in',
     custom: '',
+    size: '',
     exact: 'Nothing in the picture changes. To make files smaller, tap a choice above',
   };
   const android = !!window.AndroidSaver;
@@ -776,8 +887,12 @@ self.COMPRESSOR_ENGINE = function () {
   }
 
   // ---------- settings ----------
+  // The typed size in bytes, or 0 if it is not a number. 1 KB is counted as 1000 bytes, so the file passes wherever the limit is checked.
+  const target = () => Math.floor((parseFloat($('size').value.replace(',', '.')) || 0) * ($('u-mb').checked ? 1e6 : 1e3));
   const options = () => ({
-    level: $('exact').checked ? 'exact' : document.querySelector('[name=level]:checked').value,
+    level: $('exact').checked ? 'exact' : $('l-custom').checked && $('by-size').checked ? 'size' : document.querySelector('[name=level]:checked').value,
+    target: target(),
+    size: $('size').value, unit: $('u-mb').checked ? 'mb' : 'kb',
     amount: +$('amount').value,
     format: $('webp').checked ? 'webp' : 'same',
     keepInfo: $('info').checked,
@@ -785,24 +900,31 @@ self.COMPRESSOR_ENGINE = function () {
   try {
     const s = JSON.parse(localStorage.getItem('compressor-options'));
     if (s && s.level in HINTS) {
-      if (s.level === 'exact') $('exact').checked = true; else $('l-' + s.level).checked = true;
+      if (s.level === 'exact') $('exact').checked = true; else $('l-' + (s.level === 'size' ? 'custom' : s.level)).checked = true;
+      if (s.level === 'size') $('by-size').checked = true;
+      if (s.size) { $('size').value = s.size; $(s.unit === 'mb' ? 'u-mb' : 'u-kb').checked = true; }
       $('webp').checked = s.format === 'webp'; $('info').checked = s.keepInfo !== false; if (s.amount) $('amount').value = s.amount;
     }
   } catch { /* storage unavailable */ }
   const showHint = () => {
     const o = options();
-    $('custom').hidden = o.level !== 'custom'; $('amount-now').textContent = o.amount;
+    $('custom').hidden = !['custom', 'size'].includes(o.level); $('look').hidden = o.level === 'size'; $('bysize').hidden = o.level !== 'size'; $('amount-now').textContent = o.amount;
+    document.body.classList.toggle('own', !$('custom').hidden); // the picture makes room for the extra controls
     $('levels').classList.toggle('exact', o.level === 'exact');
     $('hint').textContent = HINTS[o.level]; $('hint').hidden = !HINTS[o.level];
-    if (!items.length) foldTo({ small: 0.3, balanced: 0.52, high: 0.75, exact: 0.95, custom: 0.14 + 0.8 * (o.amount / 100) ** 3 }[o.level]);
+    if (!items.length) foldTo({ small: 0.3, balanced: 0.52, high: 0.75, exact: 0.95, custom: 0.14 + 0.8 * (o.amount / 100) ** 3, size: Math.min(0.8, 0.14 + 0.2 * Math.max(0, Math.log10(o.target / 1e4 || 1))) }[o.level]);
   };
   // Tapping any choice, even the one already picked, switches "Do not change the picture" off again.
   document.querySelectorAll('[name=level]').forEach(r => r.addEventListener('click', () => {
     if ($('exact').checked) { $('exact').checked = false; $('options').dispatchEvent(new Event('change')); }
   }));
   $('amount').oninput = showHint; // files are shrunk again when the slider is let go
-  $('options').addEventListener('submit', e => e.preventDefault());
+  $('options').addEventListener('submit', e => { e.preventDefault(); $('size').blur(); });
+  let goodSize = $('size').value;
+  $('size').onfocus = () => $('size').select();
   $('options').addEventListener('change', () => {
+    if (target() >= 1000) goodSize = $('size').value;
+    else { $('size').value = goodSize; tell('Type a size, like 200 KB'); }
     showHint();
     try { localStorage.setItem('compressor-options', JSON.stringify(options())); } catch { /* fine */ }
     items.forEach(start);
@@ -817,7 +939,7 @@ self.COMPRESSOR_ENGINE = function () {
   function start(it) {
     const slot = pool.find(s => s.item === it);
     if (slot) stop(slot);
-    Object.assign(it, { state: 'waiting', stage: 'Waiting', progress: 0, saved: false, blob: null, error: null, note: null, score: undefined, images: 0, duplicates: 0, exact: false, smaller: false });
+    Object.assign(it, { state: 'waiting', stage: 'Waiting', progress: 0, saved: false, blob: null, error: null, note: null, score: undefined, images: 0, duplicates: 0, width: 0, height: 0, fit: undefined, exact: false, smaller: false });
     draw(it);
   }
   function stop(slot) { slot.worker?.terminate(); slot.worker = slot.item = null; }
@@ -877,7 +999,8 @@ self.COMPRESSOR_ENGINE = function () {
     if (it.note) return it.note;
     if (!it.smaller) return 'This file is already small, so it was not changed';
     const look = it.exact ? 'Looks exactly the same' : it.score ? `${(Math.floor(it.score * 1000) / 10).toFixed(1)}% same as before` : '';
-    return it.outType !== it.type ? `${look}. Saved as ${it.outType}` : look;
+    const parts = [look, it.width && `Now ${it.width} × ${it.height}`, it.outType !== it.type && `Saved as ${it.outType === 'JPEG' ? 'JPG' : it.outType}`].filter(Boolean);
+    return parts.join('. ') || 'Pictures inside were made smaller';
   }
 
   // Each row is built once and then only updated, so bars and buttons move smoothly and keep focus.
@@ -957,7 +1080,7 @@ self.COMPRESSOR_ENGINE = function () {
     const [big, small] = $('total').children, n = items.length;
     if (!n) { big.textContent = 'Make photos and PDFs smaller'; small.textContent = 'You get a smaller copy. Your own file is not changed'; $('all').hidden = true; $('dock').hidden = false; showHint(); return; }
     big.textContent = left ? `Making ${n === 1 ? 'it' : 'them'} smaller` : a > b ? `${fmt(a - b)} saved` : done.length ? 'Already small' : 'This did not work';
-    small.textContent = left ? `File ${Math.min(n, n - left + 1)} of ${n}` : a > b ? `${fmt(a)} is now ${fmt(b)}` : done.length ? 'Try "Very small" below' : 'Choose a photo or a PDF';
+    small.textContent = left ? `File ${Math.min(n, n - left + 1)} of ${n}` : a > b ? `${fmt(a)} is now ${fmt(b)}` : done.length ? (options().level === 'size' ? 'No change was needed' : 'Try "Very small" below') : 'Choose a photo or a PDF';
     if (!left) foldTo(a ? b / a : 1); else progress();
     $('dock').hidden = !left && !better; $('all').hidden = false;
     if (!saving_all) $('all').disabled = left > 0;
