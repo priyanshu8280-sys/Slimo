@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHRpdGxlPlNsaW1vPC90aXRsZT4KICA8IS0tIEEgcGFnZSBmb2xkaW5nIGZsYXQgbGlrZSBhbiBhY2NvcmRpb246IGVhY2ggZm9sZCBpcyB0aGlubmVyIHRoYW4gdGhlIG9uZSBhYm92ZS4gLS0+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwZjhmN2UiLz4KICA8cGF0aCBmaWxsPSIjZmZmIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0xMCw4SDQyTDQ0LDE2SDUwTDU0LDI3SDE2Wk0xOCwxM0wxOSwxNS42SDM2LjlMMzYsMTNaTTIwLDE5TDIxLDIxLjZINDUuOUw0NSwxOVpNMTAsMzlINDhMNTQsNDYuNUgxNlpNMTAsNTEuNUg0OEw1NCw1NUgxNloiLz4KICA8cGF0aCBmaWxsPSIjOWZlM2Q4IiBkPSJNNDIsOEw0NCwxNkg1MFpNMTYsMjdINTRMNDgsMzlIMTBaTTE2LDQ2LjVINTRMNDgsNTEuNUgxMFoiLz4KPC9zdmc+Cg==">
 <style>
-/* Same family as Grido: system type, neutral surfaces, one green, big rounded primary action. */
+/* Plain surfaces and one green. The page that folds is the app's own picture: it shows how small the file gets. */
 :root{color-scheme:light dark;--bg:light-dark(#fbfdfc,#141a1a);--ink:light-dark(#141a1a,#eef4f2);--dim:light-dark(#55625f,#a8b5b2);--soft:light-dark(#e9efed,#232c2b);--line:light-dark(#141a1a1a,#eef4f21f);--accent:light-dark(#0b7a6b,#8fd3c9);--on:light-dark(#fff,#06312d);--tint:light-dark(#cdeee8,#1d4f4a);--ontint:light-dark(#052b28,#cdeee8);--bad:light-dark(#b3261e,#ffb4ab);--out:cubic-bezier(.16,1,.3,1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -27,23 +27,24 @@ button:hover{background:var(--soft)}
 .primary{min-height:60px;border-radius:30px;font-size:18px;width:100%}
 :is(button,.tonal,.primary):active{transform:scale(.98)}
 .ic{width:48px;padding:0;color:var(--dim)}
-:focus-visible,#pick:focus-visible~main .primary,#pick:focus-visible~main .tonal{outline:3px solid var(--accent);outline-offset:3px}
+:focus-visible,#pick:focus-visible~main #choose,#pick:focus-visible~main #more{outline:3px solid var(--accent);outline-offset:3px}
 
-/* home */
-#home{padding:24px 0 8px}
-.lead{display:grid;gap:4px}
-h1{display:flex;align-items:center;gap:12px;font-size:38px;line-height:48px;letter-spacing:-.01em}
-h1 img{border-radius:12px}
-.lead p{padding:4px 0 20px;color:var(--dim);max-width:44ch}
-.lead small{padding:8px 0 0;text-align:center}
-
-/* files */
-#top{display:flex;align-items:center;gap:12px;padding:8px 0;position:sticky;top:0;z-index:2;background:var(--bg)}
+#top{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 0;position:sticky;top:0;z-index:2;background:var(--bg)}
 #top img{border-radius:9px}#top strong{flex:1;font-size:20px;font-weight:500}
 #clear{color:var(--dim)}
-#total{padding:16px 0 12px}
-#total h2{font-size:34px;line-height:40px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-#total span{color:var(--dim);font-variant-numeric:tabular-nums}
+
+/* the folding page */
+#show{display:flex;flex-direction:column;gap:16px;padding:8px 0 16px}
+#fold{order:1;height:clamp(112px,100vh - 604px,248px);height:clamp(112px,100dvh - 604px,248px);aspect-ratio:200/224;margin:auto;overflow:visible;view-transition-name:fold}
+.paper{fill:var(--accent)}.pic{fill:light-dark(#9fe3d8,#1d6e62)}.hill{fill:light-dark(#3fae9d,#0d4a42)}.line{fill:light-dark(#9fe3d8,#1d6e62)}
+.shade{fill:light-dark(#9fe3d8,#06312d)}
+h1{font-size:34px;line-height:40px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;text-wrap:balance}
+#total p{padding-top:4px;color:var(--dim);font-variant-numeric:tabular-nums}
+.has #show{flex-direction:row;align-items:center;gap:20px;padding:12px 0 16px}
+.has #fold{order:0;width:88px;height:auto;margin:0;flex:none}
+.has #total{flex:1}.has h1{font-size:30px;line-height:36px}
+
+/* files */
 #list li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:0 16px;align-items:start;padding:12px 0;overflow:clip;animation:rise .48s var(--out) backwards}
 #list li+li{border-top:1px solid var(--line)}
 @keyframes rise{from{opacity:0;transform:translateY(24px)}}
@@ -64,35 +65,38 @@ h1 img{border-radius:12px}
 .acts button{color:var(--accent);padding:0 16px;min-height:44px;font-size:15px}
 .acts .i{width:20px;height:20px}
 
-/* quality */
-#options{padding:16px 0 24px}
+/* choices */
+#options{padding:8px 0}
+fieldset{margin:0;padding:0;border:0}
+legend{padding:0 0 12px;font-size:20px;line-height:28px;font-weight:500}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:18px;background:var(--soft)}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seg span{display:grid;place-items:center;min-height:48px;border-radius:14px;font-size:15px;line-height:20px;font-weight:500;text-align:center;transition:background-color .2s,color .2s}
+.seg input:checked+span{background:var(--accent);color:var(--on)}
+.seg input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.exact .seg input:checked+span{background:none;color:inherit}
+#hint{padding:12px 0 4px;min-height:60px;font-size:15px;line-height:22px;color:var(--dim)}
+#custom{padding-top:8px;animation:fade .2s}
+#custom input{display:block;width:100%;height:44px;margin:0;accent-color:var(--accent);cursor:pointer}
+#custom div{display:flex;justify-content:space-between;align-items:center;font-size:14px;line-height:24px;color:var(--dim)}
+#custom output{font-size:20px;font-weight:500;color:var(--accent);font-variant-numeric:tabular-nums}
 #version{padding-top:16px;text-align:center}
 summary{display:flex;align-items:center;gap:8px;min-height:56px;cursor:pointer;list-style:none;border-radius:12px}
 summary::-webkit-details-marker{display:none}
-summary span{flex:1;font-size:20px;line-height:28px;font-weight:500}
-summary output{color:var(--dim)}
+summary span{flex:1;font-weight:500}
 summary .i{color:var(--dim);transition:transform .2s var(--out)}
 details[open] summary .i{transform:rotate(180deg)}
-details[open] summary output{visibility:hidden}
 details label{display:flex;align-items:center;gap:16px;min-height:64px;padding:8px 0;cursor:pointer}
 details label>span{flex:1;font-weight:500}
-details hr{height:1px;margin:8px 0;background:var(--line)}
-#custom{padding:0 0 12px 40px;animation:fade .2s}
-#custom label{justify-content:space-between;min-height:32px;padding:0;font-weight:500}
-#custom output{font-size:20px;color:var(--accent);font-variant-numeric:tabular-nums}
-#custom input{display:block;width:100%;height:44px;margin:0;accent-color:var(--accent);cursor:pointer}
-#custom div{display:flex;justify-content:space-between;font-size:14px;line-height:20px;color:var(--dim)}
-input[type=radio],input[role=switch]{appearance:none;flex:none;margin:0;cursor:pointer;transition:background-color .15s,border-color .15s}
-input[type=radio]{width:24px;height:24px;border:2px solid var(--dim);border-radius:50%;display:grid;place-items:center}
-input[type=radio]:checked{border-color:var(--accent)}
-input[type=radio]::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--accent);transform:scale(0);transition:transform .2s var(--out)}
-input[type=radio]:checked::after{transform:none}
+input[role=switch]{appearance:none;flex:none;margin:0;cursor:pointer;transition:background-color .15s,border-color .15s}
 input[role=switch]{width:52px;height:32px;padding:6px;border-radius:16px;background:var(--soft);box-shadow:inset 0 0 0 2px var(--dim)}
 input[role=switch]::after{content:"";display:block;width:20px;height:20px;border-radius:50%;background:var(--dim);transition:transform .2s var(--out),background-color .15s}
 input[role=switch]:checked{background:var(--accent);box-shadow:none}
 input[role=switch]:checked::after{background:var(--on);transform:translateX(20px)}
 
 #dock{position:sticky;bottom:0;z-index:2;margin-top:auto;padding:12px 0 max(16px,env(safe-area-inset-bottom,0px));background:var(--bg)}
+#safe{padding-top:8px;text-align:center}
 button:disabled{cursor:default}#all:disabled{background:var(--soft);color:var(--dim)}
 #toast{position:fixed;z-index:5;left:50%;bottom:104px;translate:-50% 0;width:max-content;max-width:calc(100vw - 32px);padding:14px 20px;border-radius:12px;background:light-dark(#141a1a,#eef4f2);color:light-dark(#eef4f2,#141a1a);font-size:15px;line-height:20px;animation:fade .2s}
 #toast.bad{background:var(--bad);color:light-dark(#fff,#410e0b)}
@@ -118,10 +122,8 @@ dialog button{color:#eef4f2}dialog button:hover{background:#ffffff1a}
 
 @media(min-width:760px){
 main{padding-inline:32px}
-#home{padding-top:48px}
-.lead small{text-align:left}
-details[open]{display:block}
-#dock{display:flex;justify-content:flex-end}#all{width:auto;min-width:280px}
+body:not(.has) #show{display:grid;grid-template-columns:1fr auto;align-items:center;gap:32px;padding:24px 0}
+body:not(.has) h1{font-size:44px;line-height:48px}
 }
 @media(prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important}}
 </style>
@@ -138,47 +140,58 @@ details[open]{display:block}
 <input id="pick" type="file" multiple accept="image/*,.pdf,application/pdf" aria-label="Choose photos or PDFs">
 
 <main>
-  <header id="top" hidden>
+  <header id="top">
     <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHRpdGxlPlNsaW1vPC90aXRsZT4KICA8IS0tIEEgcGFnZSBmb2xkaW5nIGZsYXQgbGlrZSBhbiBhY2NvcmRpb246IGVhY2ggZm9sZCBpcyB0aGlubmVyIHRoYW4gdGhlIG9uZSBhYm92ZS4gLS0+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwZjhmN2UiLz4KICA8cGF0aCBmaWxsPSIjZmZmIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0xMCw4SDQyTDQ0LDE2SDUwTDU0LDI3SDE2Wk0xOCwxM0wxOSwxNS42SDM2LjlMMzYsMTNaTTIwLDE5TDIxLDIxLjZINDUuOUw0NSwxOVpNMTAsMzlINDhMNTQsNDYuNUgxNlpNMTAsNTEuNUg0OEw1NCw1NUgxNloiLz4KICA8cGF0aCBmaWxsPSIjOWZlM2Q4IiBkPSJNNDIsOEw0NCwxNkg1MFpNMTYsMjdINTRMNDgsMzlIMTBaTTE2LDQ2LjVINTRMNDgsNTEuNUgxMFoiLz4KPC9zdmc+Cg==" alt="" width="36" height="36"><strong>Slimo</strong>
-    <button id="clear" type="button">Clear</button>
-    <label for="pick" class="tonal"><svg class="i"><use href="#i-add"/></svg>Add</label>
+    <button id="clear" type="button" hidden>Remove all</button>
+    <label for="pick" id="more" class="tonal" hidden><svg class="i"><use href="#i-add"/></svg>Add</label>
   </header>
 
-  <section id="home">
-    <div class="lead">
-      <h1><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHRpdGxlPlNsaW1vPC90aXRsZT4KICA8IS0tIEEgcGFnZSBmb2xkaW5nIGZsYXQgbGlrZSBhbiBhY2NvcmRpb246IGVhY2ggZm9sZCBpcyB0aGlubmVyIHRoYW4gdGhlIG9uZSBhYm92ZS4gLS0+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwZjhmN2UiLz4KICA8cGF0aCBmaWxsPSIjZmZmIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0xMCw4SDQyTDQ0LDE2SDUwTDU0LDI3SDE2Wk0xOCwxM0wxOSwxNS42SDM2LjlMMzYsMTNaTTIwLDE5TDIxLDIxLjZINDUuOUw0NSwxOVpNMTAsMzlINDhMNTQsNDYuNUgxNlpNMTAsNTEuNUg0OEw1NCw1NUgxNloiLz4KICA8cGF0aCBmaWxsPSIjOWZlM2Q4IiBkPSJNNDIsOEw0NCwxNkg1MFpNMTYsMjdINTRMNDgsMzlIMTBaTTE2LDQ2LjVINTRMNDgsNTEuNUgxMFoiLz4KPC9zdmc+Cg==" alt="" width="48" height="48">Slimo</h1>
-      <p>Pick photos or PDFs and get smaller copies that look the same. Your originals stay as they are.</p>
-      <label for="pick" class="primary">Choose files</label>
-      <small>Works offline. Files never leave this device.<span id="drop-hint"> You can also drop or paste them here.</span></small>
-    </div>
+  <section id="show">
+    <svg id="fold" viewBox="0 0 200 224" aria-hidden="true">
+      <defs>
+        <clipPath id="strip"><path d="M0 0H160V40.5H0Z"/></clipPath>
+        <g id="sheet">
+          <path class="paper" d="M0 0H160V200H0Z"/>
+          <path class="pic" d="M16 16H144V92H16Z"/>
+          <path class="hill" d="M16 92V72L48 44 76 68 100 52 144 84V92Z"/>
+          <path class="line" d="M16 108H144V116H16ZM16 128H128V136H16ZM16 148H144V156H16ZM16 168H96V176H16Z"/>
+        </g>
+      </defs>
+    </svg>
+    <div id="total" role="status"><h1></h1><p></p></div>
   </section>
 
-  <section id="files" aria-label="Your files" hidden>
-    <div id="total" role="status"><h2></h2><span></span></div>
-    <ul id="list"></ul>
-  </section>
+  <ul id="list" aria-label="Your files" hidden></ul>
 
   <form id="options">
-    <details id="quality" open>
-      <summary><span>Quality</span><output id="level-name"></output><svg class="i"><use href="#i-down"/></svg></summary>
-      <label for="l-small"><input type="radio" name="level" id="l-small" value="small"><span>Smallest<small>For sending and online forms. Fine detail can look softer up close</small></span></label>
-      <label for="l-balanced"><input type="radio" name="level" id="l-balanced" value="balanced" checked><span>Balanced<small>For everyday use. Looks the same at normal size</small></span></label>
-      <label for="l-high"><input type="radio" name="level" id="l-high" value="high"><span>High<small>For printing and editing. Looks the same zoomed in</small></span></label>
-      <label for="l-exact"><input type="radio" name="level" id="l-exact" value="exact"><span>Exact<small>No pixel changes. JPEG photos barely shrink</small></span></label>
-      <label for="l-custom"><input type="radio" name="level" id="l-custom" value="custom"><span>Custom<small>Set the quality yourself</small></span></label>
-      <div id="custom" hidden>
-        <label for="amount">Quality<output id="amount-now" for="amount"></output></label>
-        <input type="range" id="amount" min="10" max="95" step="5" value="75">
-        <div><span>Smaller file</span><span>Better quality</span></div>
+    <fieldset id="levels">
+      <legend>How small?</legend>
+      <div class="seg">
+        <label><input type="radio" name="level" id="l-small" value="small"><span>Very small</span></label>
+        <label><input type="radio" name="level" id="l-balanced" value="balanced" checked><span>Normal</span></label>
+        <label><input type="radio" name="level" id="l-high" value="high"><span>Best look</span></label>
+        <label><input type="radio" name="level" id="l-custom" value="custom"><span>My own</span></label>
       </div>
-      <hr>
-      <label for="webp"><span>Allow WebP<small>Saves PNG and BMP pictures as WebP when that is smaller</small></span><input type="checkbox" role="switch" id="webp"></label>
-      <label for="info"><span>Keep photo details<small>Date, camera and location stay in JPEG photos</small></span><input type="checkbox" role="switch" id="info" checked></label>
+      <p id="hint"></p>
+      <div id="custom" hidden>
+        <input type="range" id="amount" min="10" max="95" step="5" value="75" aria-label="Picture quality">
+        <div><span>Smaller file</span><output id="amount-now" for="amount"></output><span>Clearer picture</span></div>
+      </div>
+    </fieldset>
+    <details>
+      <summary><span>More choices</span><svg class="i"><use href="#i-down"/></svg></summary>
+      <label for="exact"><span>Do not change the picture<small>The file gets only a little smaller</small></span><input type="checkbox" role="switch" id="exact"></label>
+      <label for="webp"><span>Make screenshots extra small<small>Saves them as WebP. Some old apps cannot open it</small></span><input type="checkbox" role="switch" id="webp"></label>
+      <label for="info"><span>Keep date and place<small>The details stored inside your photos</small></span><input type="checkbox" role="switch" id="info" checked></label>
+      <small id="version" hidden></small>
     </details>
-    <small id="version" hidden></small>
   </form>
 
-  <div id="dock" hidden><button id="all" type="button" class="primary"></button></div>
+  <div id="dock">
+    <label for="pick" id="choose" class="primary">Choose photos or PDFs</label>
+    <button id="all" type="button" class="primary" hidden></button>
+    <small id="safe">No internet needed. Your files stay with you</small>
+  </div>
 </main>
 
 <div id="toast" role="alert" hidden></div>
@@ -186,8 +199,8 @@ details[open]{display:block}
 
 <dialog id="viewer" aria-labelledby="v-name">
   <div class="vbar"><button id="v-close" class="ic" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button><h2 id="v-name"></h2><button id="v-zoom" aria-pressed="false">Zoom in</button></div>
-  <div id="stage"><div id="pair"><img id="v-new" alt="Smaller copy"><img id="v-old" alt="Original"><i id="split"></i></div></div>
-  <div class="vfoot"><div><span>Original<b id="v-a"></b></span><span>Smaller copy<b id="v-b"></b></span></div><input type="range" id="slide" min="0" max="100" value="50" aria-label="Move the line between original and smaller copy"></div>
+  <div id="stage"><div id="pair"><img id="v-new" alt="After"><img id="v-old" alt="Before"><i id="split"></i></div></div>
+  <div class="vfoot"><div><span>Before<b id="v-a"></b></span><span>After<b id="v-b"></b></span></div><input type="range" id="slide" min="0" max="100" value="50" aria-label="Move the line between before and after"></div>
 </dialog>
 
 <script>/* Bundled: mozjpeg + libwebp + oxipng via @jsquash (Apache-2.0), pdf-lib (MIT), pako (MIT). Runs inside a Web Worker. */
@@ -430,18 +443,18 @@ self.COMPRESSOR_ENGINE = function () {
 
   async function doJpeg(b, o, say) {
     const info = readJpeg(b);
-    if (!info.scan || !complete(b, info.scan)) throw new Error('This JPEG is incomplete.');
+    if (!info.scan || !complete(b, info.scan)) throw new Error('Part of this photo is missing, so it cannot be opened');
     const kept = keptMeta(info, o.keepInfo);
     const stripped = () => {
       if (o.keepInfo || !info.scan) return b;
       return concat([b.subarray(0, 2), ...info.meta.filter(m => m.kind === 'core').map(m => m.bytes), ...kept,
         ...info.meta.filter(m => m.kind === 'data').map(m => m.bytes), b.subarray(info.scan)]);
     };
-    if (o.level === 'exact') return { bytes: stripped(), note: 'JPEG pixels left untouched' };
-    if (info.components !== 1 && info.components !== 3) return { bytes: stripped(), note: 'Print (CMYK) photo, left untouched' };
+    if (o.level === 'exact') return { bytes: stripped(), note: 'The picture was not changed' };
+    if (info.components !== 1 && info.components !== 3) return { bytes: stripped(), note: 'This is a photo made for printing, so it was not changed' };
     say('Opening', 0.1);
     const img = await C.jpegDecode(b);
-    say('Shrinking', 0.2);
+    say('Making it smaller', 0.2);
     const r = await search(img, levelOf(o), ...jpegCodec(info.components === 1), b.length);
     if (!r) return { bytes: stripped() };
     // mozjpeg writes SOI + APP0; the kept info goes right after those.
@@ -474,12 +487,12 @@ self.COMPRESSOR_ENGINE = function () {
   }
 
   async function doPng(b, o, say) {
-    if (hasChunk(b, 'acTL')) return { bytes: b, note: 'Animated PNG, left untouched' };
-    say('Shrinking', 0.3);
+    if (hasChunk(b, 'acTL')) return { bytes: b, note: 'This picture moves, so it was not changed' };
+    say('Making it smaller', 0.3);
     const png = await C.pngOptimise(b, pngLevel(u32(b, 16) * u32(b, 20)));
     const out = { bytes: png, exact: true };
     if (o.format === 'webp' && b[24] !== 16) {
-      say('Trying WebP', 0.5);
+      say('Making it smaller', 0.5);
       const w = await toWebp(await viaBrowser(b, 'image/png'), o, png.length, true);
       if (w.bytes.length < png.length) return { ...w, ext: 'webp', type: 'WebP' };
     }
@@ -488,10 +501,10 @@ self.COMPRESSOR_ENGINE = function () {
 
   async function doWebp(b, o, say) {
     const head = text(b, 12, Math.min(b.length - 12, 4096));
-    if (head.includes('ANIM')) return { bytes: b, note: 'Animated WebP, left untouched' };
-    say('Shrinking', 0.2);
+    if (head.includes('ANIM')) return { bytes: b, note: 'This picture moves, so it was not changed' };
+    say('Making it smaller', 0.2);
     const lossless = head.includes('VP8L');
-    if (!lossless && o.level === 'exact') return { bytes: b, note: 'WebP pixels left untouched' };
+    if (!lossless && o.level === 'exact') return { bytes: b, note: 'The picture was not changed' };
     const img = await viaBrowser(b, 'image/webp');
     if (lossless) return toWebp(img, o, b.length, false);
     const r = await search(img, webpLevel(o), (i, q) => C.webpEncode(i, { quality: q, method: 5 }), x => viaBrowser(x, 'image/webp'), b.length);
@@ -499,7 +512,7 @@ self.COMPRESSOR_ENGINE = function () {
   }
 
   async function doBmp(b, o, say) {
-    say('Shrinking', 0.3);
+    say('Making it smaller', 0.3);
     const img = await viaBrowser(b, 'image/bmp');
     const png = { bytes: await C.pngEncode(img, pngLevel(img.width * img.height)), exact: true, ext: 'png', type: 'PNG' };
     if (o.format !== 'webp') return png;
@@ -539,8 +552,8 @@ self.COMPRESSOR_ENGINE = function () {
     say('Opening', 0.05);
     try { doc = await PDFDocument.load(b, { updateMetadata: false }); }
     catch (e) {
-      if (/encrypt/i.test(e.message)) throw new Error('This PDF is locked with a password. Remove the password, then add it again.');
-      throw new Error('This PDF is damaged and could not be read.');
+      if (/encrypt/i.test(e.message)) throw new Error('This PDF has a password. Remove the password, then add it again');
+      throw new Error('This PDF is broken and cannot be opened');
     }
     const ctx = doc.context, pages = doc.getPageCount();
     const get = (d, k) => ctx.lookup(d.get(N(k)));
@@ -552,7 +565,7 @@ self.COMPRESSOR_ENGINE = function () {
 
     // A digital signature covers the exact bytes of the file, so any change would break it.
     for (const [, x] of ctx.enumerateIndirectObjects())
-      if (x instanceof PDFDict && x.has(N('ByteRange'))) return { bytes: b, note: 'Digitally signed, left untouched so the signature stays valid', pages };
+      if (x instanceof PDFDict && x.has(N('ByteRange'))) return { bytes: b, note: 'This PDF is digitally signed, so it was not changed', pages };
 
     const done = { images: 0, duplicates: 0, scores: [] };
 
@@ -600,7 +613,7 @@ self.COMPRESSOR_ENGINE = function () {
     const all = streams();
     for (let i = 0; i < all.length; i++) {
       const [ref, s] = all[i], d = s.dict, f = filters(d), last = f[f.length - 1];
-      say('Shrinking', 0.1 + 0.8 * i / all.length);
+      say('Making it smaller', 0.1 + 0.8 * i / all.length);
       let raw = null; // contents with the Flate layer removed
       const plainFlate = f[0] === 'FlateDecode';
       if (plainFlate) try { raw = C.pako.inflate(s.contents); } catch { continue; }
@@ -648,11 +661,11 @@ self.COMPRESSOR_ENGINE = function () {
       }
     }
 
-    say('Checking the new PDF', 0.92);
+    say('Checking', 0.92);
     if (/^%PDF-1\.[0-6]/.test(ctx.header.toString())) ctx.header = PDFHeader.forVersion(1, 7);
     const bytes = await doc.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false });
     const again = await PDFDocument.load(bytes, { updateMetadata: false });
-    if (again.getPageCount() !== pages) return { bytes: b, pages, note: 'Could not be rebuilt safely, left untouched' };
+    if (again.getPageCount() !== pages) return { bytes: b, pages, note: 'This PDF could not be made smaller safely, so it was not changed' };
     return {
       bytes, pages, images: done.images, duplicates: done.duplicates, exact: !done.images,
       score: done.scores.length ? Math.min(...done.scores) : undefined,
@@ -661,10 +674,10 @@ self.COMPRESSOR_ENGINE = function () {
 
   // ---------- entry ----------
   const HELP = {
-    GIF: 'GIF files are not supported yet. Use a JPEG, PNG, WebP, BMP or PDF.',
-    TIFF: 'TIFF files are not supported yet. Save it as PNG or JPEG first.',
-    HEIC: 'HEIC photos are not supported yet. Export it as JPEG first.',
-    AVIF: 'AVIF is already one of the smallest formats, so there is nothing to gain.',
+    GIF: 'GIF files do not work here yet',
+    TIFF: 'TIFF files do not work here yet. Save it as a JPG first',
+    HEIC: 'HEIC photos do not work here yet. Save it as a JPG first',
+    AVIF: 'AVIF photos are already very small',
   };
   const RUN = { JPEG: doJpeg, PNG: doPng, WebP: doWebp, BMP: doBmp, PDF: doPdf };
   const EXT = { JPEG: 'jpg', PNG: 'png', WebP: 'webp', BMP: 'bmp', PDF: 'pdf' };
@@ -675,15 +688,15 @@ self.COMPRESSOR_ENGINE = function () {
     tick = progress => postMessage({ id, progress });
     try {
       const b = new Uint8Array(await file.arrayBuffer());
-      if (!b.length) throw new Error('This file is empty.');
+      if (!b.length) throw new Error('This file is empty');
       const type = detect(b);
       postMessage({ id, type: type || 'Unknown', stage: 'Opening' });
-      if (!RUN[type]) throw new Error(HELP[type] || 'This is not an image or a PDF.');
+      if (!RUN[type]) throw new Error(HELP[type] || 'This is not a photo or a PDF');
       let r;
       try { r = await RUN[type](b, options, say); }
       catch (e) {
         if (type === 'PDF' && /^This PDF/.test(e.message)) throw e;
-        throw new Error(e instanceof RangeError || /memory/i.test(e.message) ? 'This file is too large for the browser to handle.' : `This ${type} is damaged or uses a feature that could not be read.`);
+        throw new Error(e instanceof RangeError || /memory/i.test(e.message) ? 'This file is too big to open here' : `This ${type} is broken and cannot be opened`);
       }
       const smaller = r.bytes.length < b.length * (r.exact ? 1 : WORTH_IT);
       const { bytes, type: newType, ext: newExt, ...info } = r;
@@ -696,7 +709,13 @@ self.COMPRESSOR_ENGINE = function () {
 </script>
 <script>{
   const $ = id => document.getElementById(id);
-  const NAMES = { exact: 'Exact', high: 'High', balanced: 'Balanced', small: 'Smallest', custom: 'Custom' };
+  const HINTS = {
+    small: 'For WhatsApp, email and online forms. May look a little soft when you zoom in',
+    balanced: 'For everyday use. Looks the same unless you zoom in a lot',
+    high: 'For printing. Looks the same even when you zoom in',
+    custom: '',
+    exact: 'Nothing in the picture changes. To make files smaller, tap a choice above',
+  };
   const android = !!window.AndroidSaver;
   const items = [];
   let nextId = 1;
@@ -723,22 +742,61 @@ self.COMPRESSOR_ENGINE = function () {
     else change();
   }
 
+  // ---------- the folding page ----------
+  // Five strips of one page. At 1 it lies open; the smaller the number, the flatter it folds.
+  const strips = Array.from({ length: 5 }, (_, i) => {
+    const make = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+    const g = make('g', {}), clip = make('g', { 'clip-path': 'url(#strip)' }), shade = make('path', { class: 'shade', d: 'M0 0H160V40.5H0Z' });
+    clip.append(make('use', { href: '#sheet', y: -40 * i })); g.append(clip); if (i % 2) g.append(shade);
+    $('fold').append(g);
+    return { g, shade };
+  });
+  let folded = 1, folding = 0;
+  function paintFold(f) {
+    folded = f;
+    const lean = 34 * Math.sqrt(1 - f);
+    let y = 112 - 100 * f, x = 20 - lean / 2;
+    strips.forEach(({ g, shade }, i) => {
+      const dx = i % 2 ? -lean : lean;
+      g.setAttribute('transform', `matrix(1 0 ${dx / 40} ${f} ${x} ${y})`);
+      shade.setAttribute('opacity', Math.min(0.9, (1 - f) * 1.3));
+      x += dx; y += 40 * f;
+    });
+  }
+  function foldTo(to) {
+    cancelAnimationFrame(folding);
+    to = Math.min(1, Math.max(0.08, to));
+    if (calm.matches || document.hidden) return paintFold(to);
+    const from = folded, t0 = performance.now();
+    const step = t => { const k = Math.min(1, Math.max(0, (t - t0) / 600)); paintFold(from + (to - from) * (1 - (1 - k) ** 4)); if (k < 1) folding = requestAnimationFrame(step); };
+    folding = requestAnimationFrame(step);
+  }
+
   // ---------- settings ----------
   const options = () => ({
-    level: document.querySelector('[name=level]:checked').value,
+    level: $('exact').checked ? 'exact' : document.querySelector('[name=level]:checked').value,
     amount: +$('amount').value,
     format: $('webp').checked ? 'webp' : 'same',
     keepInfo: $('info').checked,
   });
   try {
     const s = JSON.parse(localStorage.getItem('compressor-options'));
-    if (s && NAMES[s.level]) { $('l-' + s.level).checked = true; $('webp').checked = s.format === 'webp'; $('info').checked = s.keepInfo !== false; if (s.amount) $('amount').value = s.amount; }
+    if (s && s.level in HINTS) {
+      if (s.level === 'exact') $('exact').checked = true; else $('l-' + s.level).checked = true;
+      $('webp').checked = s.format === 'webp'; $('info').checked = s.keepInfo !== false; if (s.amount) $('amount').value = s.amount;
+    }
   } catch { /* storage unavailable */ }
   const showHint = () => {
-    const o = options(), custom = o.level === 'custom';
-    $('custom').hidden = !custom; $('amount-now').textContent = o.amount;
-    $('level-name').textContent = custom ? `Custom, ${o.amount}` : NAMES[o.level];
+    const o = options();
+    $('custom').hidden = o.level !== 'custom'; $('amount-now').textContent = o.amount;
+    $('levels').classList.toggle('exact', o.level === 'exact');
+    $('hint').textContent = HINTS[o.level]; $('hint').hidden = !HINTS[o.level];
+    if (!items.length) foldTo({ small: 0.3, balanced: 0.52, high: 0.75, exact: 0.95, custom: 0.14 + 0.8 * (o.amount / 100) ** 3 }[o.level]);
   };
+  // Tapping any choice, even the one already picked, switches "Do not change the picture" off again.
+  document.querySelectorAll('[name=level]').forEach(r => r.addEventListener('click', () => {
+    if ($('exact').checked) { $('exact').checked = false; $('options').dispatchEvent(new Event('change')); }
+  }));
   $('amount').oninput = showHint; // files are shrunk again when the slider is let go
   $('options').addEventListener('submit', e => e.preventDefault());
   $('options').addEventListener('change', () => {
@@ -769,7 +827,7 @@ self.COMPRESSOR_ENGINE = function () {
       if (!slot.worker) {
         slot.worker = new Worker(source);
         slot.worker.onmessage = e => receive(slot, e.data);
-        slot.worker.onerror = e => { e.preventDefault(); const id = slot.item?.id; stop(slot); if (id) finish(id, { error: 'The browser ran out of room for this file. Close other tabs and try again.' }); };
+        slot.worker.onerror = e => { e.preventDefault(); const id = slot.item?.id; stop(slot); if (id) finish(id, { error: 'This file is too big for the free memory. Close other apps and try again' }); };
       }
       slot.item = it;
       it.state = 'busy'; it.stage = 'Opening';
@@ -781,7 +839,7 @@ self.COMPRESSOR_ENGINE = function () {
   function receive(slot, m) {
     if (slot.item?.id !== m.id) return;
     if (m.done || m.error) { slot.item = null; finish(m.id, m); }
-    else { Object.assign(slot.item, m); draw(slot.item); }
+    else { Object.assign(slot.item, m); draw(slot.item); progress(); }
   }
   function finish(id, m) {
     const it = items.find(i => i.id === id);
@@ -803,24 +861,19 @@ self.COMPRESSOR_ENGINE = function () {
 
   function layout() {
     const any = items.length > 0;
-    if (any === $('files').hidden) $('quality').open = !any; // choices step aside once there are results
-    $('home').hidden = any; $('files').hidden = $('top').hidden = !any;
+    document.body.classList.toggle('has', any);
+    $('list').hidden = $('clear').hidden = $('more').hidden = !any;
+    $('choose').hidden = $('safe').hidden = any;
   }
 
   function summary(it) {
     if (it.error) return it.error;
-    if (it.state === 'waiting') return 'Waiting for its turn';
+    if (it.state === 'waiting') return 'Waiting';
     if (it.state !== 'done') return `${it.stage}…`;
-    const parts = [];
-    if (it.note) parts.push(it.note);
-    else if (!it.smaller) parts.push('Already as small as it can be at this quality, so nothing was changed');
-    if (it.smaller) {
-      if (it.outType !== it.type) parts.push(`Saved as ${it.outType}`);
-      if (it.exact) parts.push(it.type === 'PDF' ? 'Text and pictures unchanged' : 'Picture unchanged');
-      else if (it.score) parts.push(`${(Math.floor(it.score * 1000) / 10).toFixed(1)}% match to the original`);
-    }
-    if (it.pages) parts.push(plural(it.pages, 'page'));
-    return parts.join(' · ');
+    if (it.note) return it.note;
+    if (!it.smaller) return 'This file is already small, so it was not changed';
+    const look = it.exact ? 'Looks exactly the same' : it.score ? `${(Math.floor(it.score * 1000) / 10).toFixed(1)}% same as before` : '';
+    return it.outType !== it.type ? `${look}. Saved as ${it.outType}` : look;
   }
 
   // Each row is built once and then only updated, so bars and buttons move smoothly and keep focus.
@@ -853,14 +906,13 @@ self.COMPRESSOR_ENGINE = function () {
     u.kind.textContent = it.type && it.type !== 'Unknown' ? it.type : 'File';
     u.sizes.textContent = good ? `${fmt(it.size)} → ${fmt(it.newSize)}` : fmt(it.file.size);
     u.pct.textContent = good ? `−${saved(it.size, it.newSize)}%` : '';
-    u.track.hidden = !!it.error;
-    // While working the bar fills up; when finished it shrinks to the new size.
-    u.fill.style.transform = `scaleX(${done ? Math.max(0.01, it.newSize / it.size) : it.state === 'busy' ? Math.max(0.06, it.progress || 0) : 0})`;
+    u.track.hidden = !busy;
+    u.fill.style.transform = `scaleX(${it.state === 'busy' ? Math.max(0.06, it.progress || 0) : 0})`;
     const view = good && it.type !== 'PDF';
     u.acts.hidden = !good; u.compare.hidden = !view; u.thumb.disabled = !view;
     u.saveText.textContent = it.saved ? 'Saved' : 'Save'; u.saveIcon.firstChild.setAttribute('href', it.saved ? '#i-check' : '#i-save');
-    u.save.setAttribute('aria-label', `${u.saveText.textContent} ${it.file.name}`); u.compare.setAttribute('aria-label', `Compare ${it.file.name}`);
-    u.thumb.setAttribute('aria-label', view ? `Compare ${it.file.name}` : u.kind.textContent);
+    u.save.setAttribute('aria-label', `${u.saveText.textContent} ${it.file.name}`); u.compare.setAttribute('aria-label', `Before and after: ${it.file.name}`);
+    u.thumb.setAttribute('aria-label', view ? `Before and after: ${it.file.name}` : u.kind.textContent);
     u.remove.setAttribute('aria-label', `${busy ? 'Cancel' : 'Remove'} ${it.file.name}`);
     if (!it.thumbed && it.type && !it.error && it.type !== 'PDF') { it.thumbed = true; thumbs = thumbs.then(() => thumbnail(it)).catch(() => {}); }
   }
@@ -890,15 +942,22 @@ self.COMPRESSOR_ENGINE = function () {
   }
 
   let saving_all = false;
+  // While files are being worked on, the page folds as far as the work has come.
+  function progress() {
+    const p = items.reduce((n, i) => n + (i.state === 'done' || i.state === 'failed' ? 1 : i.state === 'busy' ? i.progress || 0 : 0), 0) / items.length;
+    foldTo(1 - 0.7 * p);
+  }
   function totals() {
     const done = items.filter(i => i.state === 'done'), left = items.filter(i => i.state === 'busy' || i.state === 'waiting').length;
     const a = done.reduce((n, i) => n + i.size, 0), b = done.reduce((n, i) => n + i.newSize, 0), better = done.filter(i => i.smaller).length;
     const [big, small] = $('total').children, n = items.length;
-    big.textContent = left ? `Shrinking ${Math.min(n, n - left + 1)} of ${n}` : a > b ? `${fmt(a - b)} saved` : done.length ? 'Already small' : 'Nothing to shrink';
-    small.textContent = left ? 'You can keep adding files' : a > b ? `${fmt(a)} down to ${fmt(b)}` : done.length ? 'These files cannot get smaller at this quality' : 'Try a JPEG, PNG, WebP, BMP or PDF';
-    $('dock').hidden = !left && !better;
+    if (!n) { big.textContent = 'Make photos and PDFs smaller'; small.textContent = 'You get a smaller copy. Your own file is not changed'; $('all').hidden = true; $('dock').hidden = false; showHint(); return; }
+    big.textContent = left ? `Making ${n === 1 ? 'it' : 'them'} smaller` : a > b ? `${fmt(a - b)} saved` : done.length ? 'Already small' : 'This did not work';
+    small.textContent = left ? `File ${Math.min(n, n - left + 1)} of ${n}` : a > b ? `${fmt(a)} is now ${fmt(b)}` : done.length ? 'Try "Very small" below' : 'Choose a photo or a PDF';
+    if (!left) foldTo(a ? b / a : 1); else progress();
+    $('dock').hidden = !left && !better; $('all').hidden = false;
     if (!saving_all) $('all').disabled = left > 0;
-    $('all').textContent = left ? 'Working' : better === 1 ? 'Save file' : `Save all ${better} files`;
+    $('all').textContent = left ? 'Please wait' : better === 1 ? 'Save' : `Save all ${better} files`;
   }
 
   // ---------- saving ----------
@@ -908,7 +967,7 @@ self.COMPRESSOR_ENGINE = function () {
     if (claudeDownloads) {
       const d = await claudeDownloads;
       if (!d) return fail('Downloads are not available in this view. Open the page in Claude while signed in, then try again.');
-      try { await d.save({ filename, data: blob }); return true; } catch (e) { if (!/declin|cancel|abort|denied/i.test(`${e?.code} ${e?.name} ${e?.message}`)) fail('The file could not be saved. Try again.'); }
+      try { await d.save({ filename, data: blob }); return true; } catch (e) { if (!/declin|cancel|abort|denied/i.test(`${e?.code} ${e?.name} ${e?.message}`)) fail('Could not save. Please try again'); }
       return;
     }
     const a = el('a'); a.href = URL.createObjectURL(blob); a.download = filename;
@@ -929,7 +988,7 @@ self.COMPRESSOR_ENGINE = function () {
       }
       if (!ok || !A.end()) throw 0;
       return true;
-    }).catch(() => { window.AndroidSaver.cancel(); fail('The file could not be saved. Check that the phone has free space, then try again.'); });
+    }).catch(() => { window.AndroidSaver.cancel(); fail('Could not save. Check that your phone has free space, then try again'); });
   }
 
   // Minimal ZIP without compression: the files inside are already compressed.
@@ -1017,9 +1076,8 @@ self.COMPRESSOR_ENGINE = function () {
   addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; document.body.classList.remove('over'); add([...e.dataTransfer.files]); });
   addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (f.length) { e.preventDefault(); add(f); } });
 
-  if (matchMedia('(pointer: coarse)').matches || android) $('drop-hint').hidden = true; // no drag and drop on phones
   if (window.AndroidSaver?.version) { $('version').textContent = `Slimo ${window.AndroidSaver.version()}`; $('version').hidden = false; }
-  showHint(); layout(); totals();
+  layout(); totals();
 }
 </script>
 </body>

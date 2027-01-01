@@ -1,4 +1,4 @@
-/* Same family as Grido: system type, neutral surfaces, one green, big rounded primary action. */
+/* Plain surfaces and one green. The page that folds is the app's own picture: it shows how small the file gets. */
 :root{color-scheme:light dark;--bg:light-dark(#fbfdfc,#141a1a);--ink:light-dark(#141a1a,#eef4f2);--dim:light-dark(#55625f,#a8b5b2);--soft:light-dark(#e9efed,#232c2b);--line:light-dark(#141a1a1a,#eef4f21f);--accent:light-dark(#0b7a6b,#8fd3c9);--on:light-dark(#fff,#06312d);--tint:light-dark(#cdeee8,#1d4f4a);--ontint:light-dark(#052b28,#cdeee8);--bad:light-dark(#b3261e,#ffb4ab);--out:cubic-bezier(.16,1,.3,1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -18,23 +18,24 @@ button:hover{background:var(--soft)}
 .primary{min-height:60px;border-radius:30px;font-size:18px;width:100%}
 :is(button,.tonal,.primary):active{transform:scale(.98)}
 .ic{width:48px;padding:0;color:var(--dim)}
-:focus-visible,#pick:focus-visible~main .primary,#pick:focus-visible~main .tonal{outline:3px solid var(--accent);outline-offset:3px}
+:focus-visible,#pick:focus-visible~main #choose,#pick:focus-visible~main #more{outline:3px solid var(--accent);outline-offset:3px}
 
-/* home */
-#home{padding:24px 0 8px}
-.lead{display:grid;gap:4px}
-h1{display:flex;align-items:center;gap:12px;font-size:38px;line-height:48px;letter-spacing:-.01em}
-h1 img{border-radius:12px}
-.lead p{padding:4px 0 20px;color:var(--dim);max-width:44ch}
-.lead small{padding:8px 0 0;text-align:center}
-
-/* files */
-#top{display:flex;align-items:center;gap:12px;padding:8px 0;position:sticky;top:0;z-index:2;background:var(--bg)}
+#top{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 0;position:sticky;top:0;z-index:2;background:var(--bg)}
 #top img{border-radius:9px}#top strong{flex:1;font-size:20px;font-weight:500}
 #clear{color:var(--dim)}
-#total{padding:16px 0 12px}
-#total h2{font-size:34px;line-height:40px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-#total span{color:var(--dim);font-variant-numeric:tabular-nums}
+
+/* the folding page */
+#show{display:flex;flex-direction:column;gap:16px;padding:8px 0 16px}
+#fold{order:1;height:clamp(112px,100vh - 604px,248px);height:clamp(112px,100dvh - 604px,248px);aspect-ratio:200/224;margin:auto;overflow:visible;view-transition-name:fold}
+.paper{fill:var(--accent)}.pic{fill:light-dark(#9fe3d8,#1d6e62)}.hill{fill:light-dark(#3fae9d,#0d4a42)}.line{fill:light-dark(#9fe3d8,#1d6e62)}
+.shade{fill:light-dark(#9fe3d8,#06312d)}
+h1{font-size:34px;line-height:40px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;text-wrap:balance}
+#total p{padding-top:4px;color:var(--dim);font-variant-numeric:tabular-nums}
+.has #show{flex-direction:row;align-items:center;gap:20px;padding:12px 0 16px}
+.has #fold{order:0;width:88px;height:auto;margin:0;flex:none}
+.has #total{flex:1}.has h1{font-size:30px;line-height:36px}
+
+/* files */
 #list li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:0 16px;align-items:start;padding:12px 0;overflow:clip;animation:rise .48s var(--out) backwards}
 #list li+li{border-top:1px solid var(--line)}
 @keyframes rise{from{opacity:0;transform:translateY(24px)}}
@@ -55,35 +56,38 @@ h1 img{border-radius:12px}
 .acts button{color:var(--accent);padding:0 16px;min-height:44px;font-size:15px}
 .acts .i{width:20px;height:20px}
 
-/* quality */
-#options{padding:16px 0 24px}
+/* choices */
+#options{padding:8px 0}
+fieldset{margin:0;padding:0;border:0}
+legend{padding:0 0 12px;font-size:20px;line-height:28px;font-weight:500}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:18px;background:var(--soft)}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seg span{display:grid;place-items:center;min-height:48px;border-radius:14px;font-size:15px;line-height:20px;font-weight:500;text-align:center;transition:background-color .2s,color .2s}
+.seg input:checked+span{background:var(--accent);color:var(--on)}
+.seg input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.exact .seg input:checked+span{background:none;color:inherit}
+#hint{padding:12px 0 4px;min-height:60px;font-size:15px;line-height:22px;color:var(--dim)}
+#custom{padding-top:8px;animation:fade .2s}
+#custom input{display:block;width:100%;height:44px;margin:0;accent-color:var(--accent);cursor:pointer}
+#custom div{display:flex;justify-content:space-between;align-items:center;font-size:14px;line-height:24px;color:var(--dim)}
+#custom output{font-size:20px;font-weight:500;color:var(--accent);font-variant-numeric:tabular-nums}
 #version{padding-top:16px;text-align:center}
 summary{display:flex;align-items:center;gap:8px;min-height:56px;cursor:pointer;list-style:none;border-radius:12px}
 summary::-webkit-details-marker{display:none}
-summary span{flex:1;font-size:20px;line-height:28px;font-weight:500}
-summary output{color:var(--dim)}
+summary span{flex:1;font-weight:500}
 summary .i{color:var(--dim);transition:transform .2s var(--out)}
 details[open] summary .i{transform:rotate(180deg)}
-details[open] summary output{visibility:hidden}
 details label{display:flex;align-items:center;gap:16px;min-height:64px;padding:8px 0;cursor:pointer}
 details label>span{flex:1;font-weight:500}
-details hr{height:1px;margin:8px 0;background:var(--line)}
-#custom{padding:0 0 12px 40px;animation:fade .2s}
-#custom label{justify-content:space-between;min-height:32px;padding:0;font-weight:500}
-#custom output{font-size:20px;color:var(--accent);font-variant-numeric:tabular-nums}
-#custom input{display:block;width:100%;height:44px;margin:0;accent-color:var(--accent);cursor:pointer}
-#custom div{display:flex;justify-content:space-between;font-size:14px;line-height:20px;color:var(--dim)}
-input[type=radio],input[role=switch]{appearance:none;flex:none;margin:0;cursor:pointer;transition:background-color .15s,border-color .15s}
-input[type=radio]{width:24px;height:24px;border:2px solid var(--dim);border-radius:50%;display:grid;place-items:center}
-input[type=radio]:checked{border-color:var(--accent)}
-input[type=radio]::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--accent);transform:scale(0);transition:transform .2s var(--out)}
-input[type=radio]:checked::after{transform:none}
+input[role=switch]{appearance:none;flex:none;margin:0;cursor:pointer;transition:background-color .15s,border-color .15s}
 input[role=switch]{width:52px;height:32px;padding:6px;border-radius:16px;background:var(--soft);box-shadow:inset 0 0 0 2px var(--dim)}
 input[role=switch]::after{content:"";display:block;width:20px;height:20px;border-radius:50%;background:var(--dim);transition:transform .2s var(--out),background-color .15s}
 input[role=switch]:checked{background:var(--accent);box-shadow:none}
 input[role=switch]:checked::after{background:var(--on);transform:translateX(20px)}
 
 #dock{position:sticky;bottom:0;z-index:2;margin-top:auto;padding:12px 0 max(16px,env(safe-area-inset-bottom,0px));background:var(--bg)}
+#safe{padding-top:8px;text-align:center}
 button:disabled{cursor:default}#all:disabled{background:var(--soft);color:var(--dim)}
 #toast{position:fixed;z-index:5;left:50%;bottom:104px;translate:-50% 0;width:max-content;max-width:calc(100vw - 32px);padding:14px 20px;border-radius:12px;background:light-dark(#141a1a,#eef4f2);color:light-dark(#eef4f2,#141a1a);font-size:15px;line-height:20px;animation:fade .2s}
 #toast.bad{background:var(--bad);color:light-dark(#fff,#410e0b)}
@@ -109,9 +113,7 @@ dialog button{color:#eef4f2}dialog button:hover{background:#ffffff1a}
 
 @media(min-width:760px){
 main{padding-inline:32px}
-#home{padding-top:48px}
-.lead small{text-align:left}
-details[open]{display:block}
-#dock{display:flex;justify-content:flex-end}#all{width:auto;min-width:280px}
+body:not(.has) #show{display:grid;grid-template-columns:1fr auto;align-items:center;gap:32px;padding:24px 0}
+body:not(.has) h1{font-size:44px;line-height:48px}
 }
 @media(prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important}}

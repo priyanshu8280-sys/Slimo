@@ -175,18 +175,18 @@ self.COMPRESSOR_ENGINE = function () {
 
   async function doJpeg(b, o, say) {
     const info = readJpeg(b);
-    if (!info.scan || !complete(b, info.scan)) throw new Error('This JPEG is incomplete.');
+    if (!info.scan || !complete(b, info.scan)) throw new Error('Part of this photo is missing, so it cannot be opened');
     const kept = keptMeta(info, o.keepInfo);
     const stripped = () => {
       if (o.keepInfo || !info.scan) return b;
       return concat([b.subarray(0, 2), ...info.meta.filter(m => m.kind === 'core').map(m => m.bytes), ...kept,
         ...info.meta.filter(m => m.kind === 'data').map(m => m.bytes), b.subarray(info.scan)]);
     };
-    if (o.level === 'exact') return { bytes: stripped(), note: 'JPEG pixels left untouched' };
-    if (info.components !== 1 && info.components !== 3) return { bytes: stripped(), note: 'Print (CMYK) photo, left untouched' };
+    if (o.level === 'exact') return { bytes: stripped(), note: 'The picture was not changed' };
+    if (info.components !== 1 && info.components !== 3) return { bytes: stripped(), note: 'This is a photo made for printing, so it was not changed' };
     say('Opening', 0.1);
     const img = await C.jpegDecode(b);
-    say('Shrinking', 0.2);
+    say('Making it smaller', 0.2);
     const r = await search(img, levelOf(o), ...jpegCodec(info.components === 1), b.length);
     if (!r) return { bytes: stripped() };
     // mozjpeg writes SOI + APP0; the kept info goes right after those.
@@ -219,12 +219,12 @@ self.COMPRESSOR_ENGINE = function () {
   }
 
   async function doPng(b, o, say) {
-    if (hasChunk(b, 'acTL')) return { bytes: b, note: 'Animated PNG, left untouched' };
-    say('Shrinking', 0.3);
+    if (hasChunk(b, 'acTL')) return { bytes: b, note: 'This picture moves, so it was not changed' };
+    say('Making it smaller', 0.3);
     const png = await C.pngOptimise(b, pngLevel(u32(b, 16) * u32(b, 20)));
     const out = { bytes: png, exact: true };
     if (o.format === 'webp' && b[24] !== 16) {
-      say('Trying WebP', 0.5);
+      say('Making it smaller', 0.5);
       const w = await toWebp(await viaBrowser(b, 'image/png'), o, png.length, true);
       if (w.bytes.length < png.length) return { ...w, ext: 'webp', type: 'WebP' };
     }
@@ -233,10 +233,10 @@ self.COMPRESSOR_ENGINE = function () {
 
   async function doWebp(b, o, say) {
     const head = text(b, 12, Math.min(b.length - 12, 4096));
-    if (head.includes('ANIM')) return { bytes: b, note: 'Animated WebP, left untouched' };
-    say('Shrinking', 0.2);
+    if (head.includes('ANIM')) return { bytes: b, note: 'This picture moves, so it was not changed' };
+    say('Making it smaller', 0.2);
     const lossless = head.includes('VP8L');
-    if (!lossless && o.level === 'exact') return { bytes: b, note: 'WebP pixels left untouched' };
+    if (!lossless && o.level === 'exact') return { bytes: b, note: 'The picture was not changed' };
     const img = await viaBrowser(b, 'image/webp');
     if (lossless) return toWebp(img, o, b.length, false);
     const r = await search(img, webpLevel(o), (i, q) => C.webpEncode(i, { quality: q, method: 5 }), x => viaBrowser(x, 'image/webp'), b.length);
@@ -244,7 +244,7 @@ self.COMPRESSOR_ENGINE = function () {
   }
 
   async function doBmp(b, o, say) {
-    say('Shrinking', 0.3);
+    say('Making it smaller', 0.3);
     const img = await viaBrowser(b, 'image/bmp');
     const png = { bytes: await C.pngEncode(img, pngLevel(img.width * img.height)), exact: true, ext: 'png', type: 'PNG' };
     if (o.format !== 'webp') return png;
@@ -284,8 +284,8 @@ self.COMPRESSOR_ENGINE = function () {
     say('Opening', 0.05);
     try { doc = await PDFDocument.load(b, { updateMetadata: false }); }
     catch (e) {
-      if (/encrypt/i.test(e.message)) throw new Error('This PDF is locked with a password. Remove the password, then add it again.');
-      throw new Error('This PDF is damaged and could not be read.');
+      if (/encrypt/i.test(e.message)) throw new Error('This PDF has a password. Remove the password, then add it again');
+      throw new Error('This PDF is broken and cannot be opened');
     }
     const ctx = doc.context, pages = doc.getPageCount();
     const get = (d, k) => ctx.lookup(d.get(N(k)));
@@ -297,7 +297,7 @@ self.COMPRESSOR_ENGINE = function () {
 
     // A digital signature covers the exact bytes of the file, so any change would break it.
     for (const [, x] of ctx.enumerateIndirectObjects())
-      if (x instanceof PDFDict && x.has(N('ByteRange'))) return { bytes: b, note: 'Digitally signed, left untouched so the signature stays valid', pages };
+      if (x instanceof PDFDict && x.has(N('ByteRange'))) return { bytes: b, note: 'This PDF is digitally signed, so it was not changed', pages };
 
     const done = { images: 0, duplicates: 0, scores: [] };
 
@@ -345,7 +345,7 @@ self.COMPRESSOR_ENGINE = function () {
     const all = streams();
     for (let i = 0; i < all.length; i++) {
       const [ref, s] = all[i], d = s.dict, f = filters(d), last = f[f.length - 1];
-      say('Shrinking', 0.1 + 0.8 * i / all.length);
+      say('Making it smaller', 0.1 + 0.8 * i / all.length);
       let raw = null; // contents with the Flate layer removed
       const plainFlate = f[0] === 'FlateDecode';
       if (plainFlate) try { raw = C.pako.inflate(s.contents); } catch { continue; }
@@ -393,11 +393,11 @@ self.COMPRESSOR_ENGINE = function () {
       }
     }
 
-    say('Checking the new PDF', 0.92);
+    say('Checking', 0.92);
     if (/^%PDF-1\.[0-6]/.test(ctx.header.toString())) ctx.header = PDFHeader.forVersion(1, 7);
     const bytes = await doc.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false });
     const again = await PDFDocument.load(bytes, { updateMetadata: false });
-    if (again.getPageCount() !== pages) return { bytes: b, pages, note: 'Could not be rebuilt safely, left untouched' };
+    if (again.getPageCount() !== pages) return { bytes: b, pages, note: 'This PDF could not be made smaller safely, so it was not changed' };
     return {
       bytes, pages, images: done.images, duplicates: done.duplicates, exact: !done.images,
       score: done.scores.length ? Math.min(...done.scores) : undefined,
@@ -406,10 +406,10 @@ self.COMPRESSOR_ENGINE = function () {
 
   // ---------- entry ----------
   const HELP = {
-    GIF: 'GIF files are not supported yet. Use a JPEG, PNG, WebP, BMP or PDF.',
-    TIFF: 'TIFF files are not supported yet. Save it as PNG or JPEG first.',
-    HEIC: 'HEIC photos are not supported yet. Export it as JPEG first.',
-    AVIF: 'AVIF is already one of the smallest formats, so there is nothing to gain.',
+    GIF: 'GIF files do not work here yet',
+    TIFF: 'TIFF files do not work here yet. Save it as a JPG first',
+    HEIC: 'HEIC photos do not work here yet. Save it as a JPG first',
+    AVIF: 'AVIF photos are already very small',
   };
   const RUN = { JPEG: doJpeg, PNG: doPng, WebP: doWebp, BMP: doBmp, PDF: doPdf };
   const EXT = { JPEG: 'jpg', PNG: 'png', WebP: 'webp', BMP: 'bmp', PDF: 'pdf' };
@@ -420,15 +420,15 @@ self.COMPRESSOR_ENGINE = function () {
     tick = progress => postMessage({ id, progress });
     try {
       const b = new Uint8Array(await file.arrayBuffer());
-      if (!b.length) throw new Error('This file is empty.');
+      if (!b.length) throw new Error('This file is empty');
       const type = detect(b);
       postMessage({ id, type: type || 'Unknown', stage: 'Opening' });
-      if (!RUN[type]) throw new Error(HELP[type] || 'This is not an image or a PDF.');
+      if (!RUN[type]) throw new Error(HELP[type] || 'This is not a photo or a PDF');
       let r;
       try { r = await RUN[type](b, options, say); }
       catch (e) {
         if (type === 'PDF' && /^This PDF/.test(e.message)) throw e;
-        throw new Error(e instanceof RangeError || /memory/i.test(e.message) ? 'This file is too large for the browser to handle.' : `This ${type} is damaged or uses a feature that could not be read.`);
+        throw new Error(e instanceof RangeError || /memory/i.test(e.message) ? 'This file is too big to open here' : `This ${type} is broken and cannot be opened`);
       }
       const smaller = r.bytes.length < b.length * (r.exact ? 1 : WORTH_IT);
       const { bytes, type: newType, ext: newExt, ...info } = r;

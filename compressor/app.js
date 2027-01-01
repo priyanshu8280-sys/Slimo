@@ -1,6 +1,12 @@
 {
   const $ = id => document.getElementById(id);
-  const NAMES = { exact: 'Exact', high: 'High', balanced: 'Balanced', small: 'Smallest', custom: 'Custom' };
+  const HINTS = {
+    small: 'For WhatsApp, email and online forms. May look a little soft when you zoom in',
+    balanced: 'For everyday use. Looks the same unless you zoom in a lot',
+    high: 'For printing. Looks the same even when you zoom in',
+    custom: '',
+    exact: 'Nothing in the picture changes. To make files smaller, tap a choice above',
+  };
   const android = !!window.AndroidSaver;
   const items = [];
   let nextId = 1;
@@ -27,22 +33,61 @@
     else change();
   }
 
+  // ---------- the folding page ----------
+  // Five strips of one page. At 1 it lies open; the smaller the number, the flatter it folds.
+  const strips = Array.from({ length: 5 }, (_, i) => {
+    const make = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+    const g = make('g', {}), clip = make('g', { 'clip-path': 'url(#strip)' }), shade = make('path', { class: 'shade', d: 'M0 0H160V40.5H0Z' });
+    clip.append(make('use', { href: '#sheet', y: -40 * i })); g.append(clip); if (i % 2) g.append(shade);
+    $('fold').append(g);
+    return { g, shade };
+  });
+  let folded = 1, folding = 0;
+  function paintFold(f) {
+    folded = f;
+    const lean = 34 * Math.sqrt(1 - f);
+    let y = 112 - 100 * f, x = 20 - lean / 2;
+    strips.forEach(({ g, shade }, i) => {
+      const dx = i % 2 ? -lean : lean;
+      g.setAttribute('transform', `matrix(1 0 ${dx / 40} ${f} ${x} ${y})`);
+      shade.setAttribute('opacity', Math.min(0.9, (1 - f) * 1.3));
+      x += dx; y += 40 * f;
+    });
+  }
+  function foldTo(to) {
+    cancelAnimationFrame(folding);
+    to = Math.min(1, Math.max(0.08, to));
+    if (calm.matches || document.hidden) return paintFold(to);
+    const from = folded, t0 = performance.now();
+    const step = t => { const k = Math.min(1, Math.max(0, (t - t0) / 600)); paintFold(from + (to - from) * (1 - (1 - k) ** 4)); if (k < 1) folding = requestAnimationFrame(step); };
+    folding = requestAnimationFrame(step);
+  }
+
   // ---------- settings ----------
   const options = () => ({
-    level: document.querySelector('[name=level]:checked').value,
+    level: $('exact').checked ? 'exact' : document.querySelector('[name=level]:checked').value,
     amount: +$('amount').value,
     format: $('webp').checked ? 'webp' : 'same',
     keepInfo: $('info').checked,
   });
   try {
     const s = JSON.parse(localStorage.getItem('compressor-options'));
-    if (s && NAMES[s.level]) { $('l-' + s.level).checked = true; $('webp').checked = s.format === 'webp'; $('info').checked = s.keepInfo !== false; if (s.amount) $('amount').value = s.amount; }
+    if (s && s.level in HINTS) {
+      if (s.level === 'exact') $('exact').checked = true; else $('l-' + s.level).checked = true;
+      $('webp').checked = s.format === 'webp'; $('info').checked = s.keepInfo !== false; if (s.amount) $('amount').value = s.amount;
+    }
   } catch { /* storage unavailable */ }
   const showHint = () => {
-    const o = options(), custom = o.level === 'custom';
-    $('custom').hidden = !custom; $('amount-now').textContent = o.amount;
-    $('level-name').textContent = custom ? `Custom, ${o.amount}` : NAMES[o.level];
+    const o = options();
+    $('custom').hidden = o.level !== 'custom'; $('amount-now').textContent = o.amount;
+    $('levels').classList.toggle('exact', o.level === 'exact');
+    $('hint').textContent = HINTS[o.level]; $('hint').hidden = !HINTS[o.level];
+    if (!items.length) foldTo({ small: 0.3, balanced: 0.52, high: 0.75, exact: 0.95, custom: 0.14 + 0.8 * (o.amount / 100) ** 3 }[o.level]);
   };
+  // Tapping any choice, even the one already picked, switches "Do not change the picture" off again.
+  document.querySelectorAll('[name=level]').forEach(r => r.addEventListener('click', () => {
+    if ($('exact').checked) { $('exact').checked = false; $('options').dispatchEvent(new Event('change')); }
+  }));
   $('amount').oninput = showHint; // files are shrunk again when the slider is let go
   $('options').addEventListener('submit', e => e.preventDefault());
   $('options').addEventListener('change', () => {
@@ -73,7 +118,7 @@
       if (!slot.worker) {
         slot.worker = new Worker(source);
         slot.worker.onmessage = e => receive(slot, e.data);
-        slot.worker.onerror = e => { e.preventDefault(); const id = slot.item?.id; stop(slot); if (id) finish(id, { error: 'The browser ran out of room for this file. Close other tabs and try again.' }); };
+        slot.worker.onerror = e => { e.preventDefault(); const id = slot.item?.id; stop(slot); if (id) finish(id, { error: 'This file is too big for the free memory. Close other apps and try again' }); };
       }
       slot.item = it;
       it.state = 'busy'; it.stage = 'Opening';
@@ -85,7 +130,7 @@
   function receive(slot, m) {
     if (slot.item?.id !== m.id) return;
     if (m.done || m.error) { slot.item = null; finish(m.id, m); }
-    else { Object.assign(slot.item, m); draw(slot.item); }
+    else { Object.assign(slot.item, m); draw(slot.item); progress(); }
   }
   function finish(id, m) {
     const it = items.find(i => i.id === id);
@@ -107,24 +152,19 @@
 
   function layout() {
     const any = items.length > 0;
-    if (any === $('files').hidden) $('quality').open = !any; // choices step aside once there are results
-    $('home').hidden = any; $('files').hidden = $('top').hidden = !any;
+    document.body.classList.toggle('has', any);
+    $('list').hidden = $('clear').hidden = $('more').hidden = !any;
+    $('choose').hidden = $('safe').hidden = any;
   }
 
   function summary(it) {
     if (it.error) return it.error;
-    if (it.state === 'waiting') return 'Waiting for its turn';
+    if (it.state === 'waiting') return 'Waiting';
     if (it.state !== 'done') return `${it.stage}…`;
-    const parts = [];
-    if (it.note) parts.push(it.note);
-    else if (!it.smaller) parts.push('Already as small as it can be at this quality, so nothing was changed');
-    if (it.smaller) {
-      if (it.outType !== it.type) parts.push(`Saved as ${it.outType}`);
-      if (it.exact) parts.push(it.type === 'PDF' ? 'Text and pictures unchanged' : 'Picture unchanged');
-      else if (it.score) parts.push(`${(Math.floor(it.score * 1000) / 10).toFixed(1)}% match to the original`);
-    }
-    if (it.pages) parts.push(plural(it.pages, 'page'));
-    return parts.join(' · ');
+    if (it.note) return it.note;
+    if (!it.smaller) return 'This file is already small, so it was not changed';
+    const look = it.exact ? 'Looks exactly the same' : it.score ? `${(Math.floor(it.score * 1000) / 10).toFixed(1)}% same as before` : '';
+    return it.outType !== it.type ? `${look}. Saved as ${it.outType}` : look;
   }
 
   // Each row is built once and then only updated, so bars and buttons move smoothly and keep focus.
@@ -157,14 +197,13 @@
     u.kind.textContent = it.type && it.type !== 'Unknown' ? it.type : 'File';
     u.sizes.textContent = good ? `${fmt(it.size)} → ${fmt(it.newSize)}` : fmt(it.file.size);
     u.pct.textContent = good ? `−${saved(it.size, it.newSize)}%` : '';
-    u.track.hidden = !!it.error;
-    // While working the bar fills up; when finished it shrinks to the new size.
-    u.fill.style.transform = `scaleX(${done ? Math.max(0.01, it.newSize / it.size) : it.state === 'busy' ? Math.max(0.06, it.progress || 0) : 0})`;
+    u.track.hidden = !busy;
+    u.fill.style.transform = `scaleX(${it.state === 'busy' ? Math.max(0.06, it.progress || 0) : 0})`;
     const view = good && it.type !== 'PDF';
     u.acts.hidden = !good; u.compare.hidden = !view; u.thumb.disabled = !view;
     u.saveText.textContent = it.saved ? 'Saved' : 'Save'; u.saveIcon.firstChild.setAttribute('href', it.saved ? '#i-check' : '#i-save');
-    u.save.setAttribute('aria-label', `${u.saveText.textContent} ${it.file.name}`); u.compare.setAttribute('aria-label', `Compare ${it.file.name}`);
-    u.thumb.setAttribute('aria-label', view ? `Compare ${it.file.name}` : u.kind.textContent);
+    u.save.setAttribute('aria-label', `${u.saveText.textContent} ${it.file.name}`); u.compare.setAttribute('aria-label', `Before and after: ${it.file.name}`);
+    u.thumb.setAttribute('aria-label', view ? `Before and after: ${it.file.name}` : u.kind.textContent);
     u.remove.setAttribute('aria-label', `${busy ? 'Cancel' : 'Remove'} ${it.file.name}`);
     if (!it.thumbed && it.type && !it.error && it.type !== 'PDF') { it.thumbed = true; thumbs = thumbs.then(() => thumbnail(it)).catch(() => {}); }
   }
@@ -194,15 +233,22 @@
   }
 
   let saving_all = false;
+  // While files are being worked on, the page folds as far as the work has come.
+  function progress() {
+    const p = items.reduce((n, i) => n + (i.state === 'done' || i.state === 'failed' ? 1 : i.state === 'busy' ? i.progress || 0 : 0), 0) / items.length;
+    foldTo(1 - 0.7 * p);
+  }
   function totals() {
     const done = items.filter(i => i.state === 'done'), left = items.filter(i => i.state === 'busy' || i.state === 'waiting').length;
     const a = done.reduce((n, i) => n + i.size, 0), b = done.reduce((n, i) => n + i.newSize, 0), better = done.filter(i => i.smaller).length;
     const [big, small] = $('total').children, n = items.length;
-    big.textContent = left ? `Shrinking ${Math.min(n, n - left + 1)} of ${n}` : a > b ? `${fmt(a - b)} saved` : done.length ? 'Already small' : 'Nothing to shrink';
-    small.textContent = left ? 'You can keep adding files' : a > b ? `${fmt(a)} down to ${fmt(b)}` : done.length ? 'These files cannot get smaller at this quality' : 'Try a JPEG, PNG, WebP, BMP or PDF';
-    $('dock').hidden = !left && !better;
+    if (!n) { big.textContent = 'Make photos and PDFs smaller'; small.textContent = 'You get a smaller copy. Your own file is not changed'; $('all').hidden = true; $('dock').hidden = false; showHint(); return; }
+    big.textContent = left ? `Making ${n === 1 ? 'it' : 'them'} smaller` : a > b ? `${fmt(a - b)} saved` : done.length ? 'Already small' : 'This did not work';
+    small.textContent = left ? `File ${Math.min(n, n - left + 1)} of ${n}` : a > b ? `${fmt(a)} is now ${fmt(b)}` : done.length ? 'Try "Very small" below' : 'Choose a photo or a PDF';
+    if (!left) foldTo(a ? b / a : 1); else progress();
+    $('dock').hidden = !left && !better; $('all').hidden = false;
     if (!saving_all) $('all').disabled = left > 0;
-    $('all').textContent = left ? 'Working' : better === 1 ? 'Save file' : `Save all ${better} files`;
+    $('all').textContent = left ? 'Please wait' : better === 1 ? 'Save' : `Save all ${better} files`;
   }
 
   // ---------- saving ----------
@@ -212,7 +258,7 @@
     if (claudeDownloads) {
       const d = await claudeDownloads;
       if (!d) return fail('Downloads are not available in this view. Open the page in Claude while signed in, then try again.');
-      try { await d.save({ filename, data: blob }); return true; } catch (e) { if (!/declin|cancel|abort|denied/i.test(`${e?.code} ${e?.name} ${e?.message}`)) fail('The file could not be saved. Try again.'); }
+      try { await d.save({ filename, data: blob }); return true; } catch (e) { if (!/declin|cancel|abort|denied/i.test(`${e?.code} ${e?.name} ${e?.message}`)) fail('Could not save. Please try again'); }
       return;
     }
     const a = el('a'); a.href = URL.createObjectURL(blob); a.download = filename;
@@ -233,7 +279,7 @@
       }
       if (!ok || !A.end()) throw 0;
       return true;
-    }).catch(() => { window.AndroidSaver.cancel(); fail('The file could not be saved. Check that the phone has free space, then try again.'); });
+    }).catch(() => { window.AndroidSaver.cancel(); fail('Could not save. Check that your phone has free space, then try again'); });
   }
 
   // Minimal ZIP without compression: the files inside are already compressed.
@@ -321,7 +367,6 @@
   addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; document.body.classList.remove('over'); add([...e.dataTransfer.files]); });
   addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (f.length) { e.preventDefault(); add(f); } });
 
-  if (matchMedia('(pointer: coarse)').matches || android) $('drop-hint').hidden = true; // no drag and drop on phones
   if (window.AndroidSaver?.version) { $('version').textContent = `Slimo ${window.AndroidSaver.version()}`; $('version').hidden = false; }
-  showHint(); layout(); totals();
+  layout(); totals();
 }

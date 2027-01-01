@@ -20,47 +20,58 @@
 <input id="pick" type="file" multiple accept="image/*,.pdf,application/pdf" aria-label="Choose photos or PDFs">
 
 <main>
-  <header id="top" hidden>
+  <header id="top">
     <img src="logo.svg" alt="" width="36" height="36"><strong>Slimo</strong>
-    <button id="clear" type="button">Clear</button>
-    <label for="pick" class="tonal"><svg class="i"><use href="#i-add"/></svg>Add</label>
+    <button id="clear" type="button" hidden>Remove all</button>
+    <label for="pick" id="more" class="tonal" hidden><svg class="i"><use href="#i-add"/></svg>Add</label>
   </header>
 
-  <section id="home">
-    <div class="lead">
-      <h1><img src="logo.svg" alt="" width="48" height="48">Slimo</h1>
-      <p>Pick photos or PDFs and get smaller copies that look the same. Your originals stay as they are.</p>
-      <label for="pick" class="primary">Choose files</label>
-      <small>Works offline. Files never leave this device.<span id="drop-hint"> You can also drop or paste them here.</span></small>
-    </div>
+  <section id="show">
+    <svg id="fold" viewBox="0 0 200 224" aria-hidden="true">
+      <defs>
+        <clipPath id="strip"><path d="M0 0H160V40.5H0Z"/></clipPath>
+        <g id="sheet">
+          <path class="paper" d="M0 0H160V200H0Z"/>
+          <path class="pic" d="M16 16H144V92H16Z"/>
+          <path class="hill" d="M16 92V72L48 44 76 68 100 52 144 84V92Z"/>
+          <path class="line" d="M16 108H144V116H16ZM16 128H128V136H16ZM16 148H144V156H16ZM16 168H96V176H16Z"/>
+        </g>
+      </defs>
+    </svg>
+    <div id="total" role="status"><h1></h1><p></p></div>
   </section>
 
-  <section id="files" aria-label="Your files" hidden>
-    <div id="total" role="status"><h2></h2><span></span></div>
-    <ul id="list"></ul>
-  </section>
+  <ul id="list" aria-label="Your files" hidden></ul>
 
   <form id="options">
-    <details id="quality" open>
-      <summary><span>Quality</span><output id="level-name"></output><svg class="i"><use href="#i-down"/></svg></summary>
-      <label for="l-small"><input type="radio" name="level" id="l-small" value="small"><span>Smallest<small>For sending and online forms. Fine detail can look softer up close</small></span></label>
-      <label for="l-balanced"><input type="radio" name="level" id="l-balanced" value="balanced" checked><span>Balanced<small>For everyday use. Looks the same at normal size</small></span></label>
-      <label for="l-high"><input type="radio" name="level" id="l-high" value="high"><span>High<small>For printing and editing. Looks the same zoomed in</small></span></label>
-      <label for="l-exact"><input type="radio" name="level" id="l-exact" value="exact"><span>Exact<small>No pixel changes. JPEG photos barely shrink</small></span></label>
-      <label for="l-custom"><input type="radio" name="level" id="l-custom" value="custom"><span>Custom<small>Set the quality yourself</small></span></label>
-      <div id="custom" hidden>
-        <label for="amount">Quality<output id="amount-now" for="amount"></output></label>
-        <input type="range" id="amount" min="10" max="95" step="5" value="75">
-        <div><span>Smaller file</span><span>Better quality</span></div>
+    <fieldset id="levels">
+      <legend>How small?</legend>
+      <div class="seg">
+        <label><input type="radio" name="level" id="l-small" value="small"><span>Very small</span></label>
+        <label><input type="radio" name="level" id="l-balanced" value="balanced" checked><span>Normal</span></label>
+        <label><input type="radio" name="level" id="l-high" value="high"><span>Best look</span></label>
+        <label><input type="radio" name="level" id="l-custom" value="custom"><span>My own</span></label>
       </div>
-      <hr>
-      <label for="webp"><span>Allow WebP<small>Saves PNG and BMP pictures as WebP when that is smaller</small></span><input type="checkbox" role="switch" id="webp"></label>
-      <label for="info"><span>Keep photo details<small>Date, camera and location stay in JPEG photos</small></span><input type="checkbox" role="switch" id="info" checked></label>
+      <p id="hint"></p>
+      <div id="custom" hidden>
+        <input type="range" id="amount" min="10" max="95" step="5" value="75" aria-label="Picture quality">
+        <div><span>Smaller file</span><output id="amount-now" for="amount"></output><span>Clearer picture</span></div>
+      </div>
+    </fieldset>
+    <details>
+      <summary><span>More choices</span><svg class="i"><use href="#i-down"/></svg></summary>
+      <label for="exact"><span>Do not change the picture<small>The file gets only a little smaller</small></span><input type="checkbox" role="switch" id="exact"></label>
+      <label for="webp"><span>Make screenshots extra small<small>Saves them as WebP. Some old apps cannot open it</small></span><input type="checkbox" role="switch" id="webp"></label>
+      <label for="info"><span>Keep date and place<small>The details stored inside your photos</small></span><input type="checkbox" role="switch" id="info" checked></label>
+      <small id="version" hidden></small>
     </details>
-    <small id="version" hidden></small>
   </form>
 
-  <div id="dock" hidden><button id="all" type="button" class="primary"></button></div>
+  <div id="dock">
+    <label for="pick" id="choose" class="primary">Choose photos or PDFs</label>
+    <button id="all" type="button" class="primary" hidden></button>
+    <small id="safe">No internet needed. Your files stay with you</small>
+  </div>
 </main>
 
 <div id="toast" role="alert" hidden></div>
@@ -68,8 +79,8 @@
 
 <dialog id="viewer" aria-labelledby="v-name">
   <div class="vbar"><button id="v-close" class="ic" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button><h2 id="v-name"></h2><button id="v-zoom" aria-pressed="false">Zoom in</button></div>
-  <div id="stage"><div id="pair"><img id="v-new" alt="Smaller copy"><img id="v-old" alt="Original"><i id="split"></i></div></div>
-  <div class="vfoot"><div><span>Original<b id="v-a"></b></span><span>Smaller copy<b id="v-b"></b></span></div><input type="range" id="slide" min="0" max="100" value="50" aria-label="Move the line between original and smaller copy"></div>
+  <div id="stage"><div id="pair"><img id="v-new" alt="After"><img id="v-old" alt="Before"><i id="split"></i></div></div>
+  <div class="vfoot"><div><span>Before<b id="v-a"></b></span><span>After<b id="v-b"></b></span></div><input type="range" id="slide" min="0" max="100" value="50" aria-label="Move the line between before and after"></div>
 </dialog>
 
 <script src="vendor/codecs.js"></script>
