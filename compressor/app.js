@@ -155,6 +155,7 @@
     document.body.classList.toggle('has', any);
     $('list').hidden = $('clear').hidden = $('more').hidden = !any;
     $('choose').hidden = $('safe').hidden = any;
+    $('update').hidden = any || !window.AndroidSaver?.checkUpdate; // the web version is always the newest
   }
 
   function summary(it) {
@@ -367,6 +368,9 @@
   addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; document.body.classList.remove('over'); add([...e.dataTransfer.files]); });
   addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (f.length) { e.preventDefault(); add(f); } });
 
+  // The Android app calls this to show what the updater is doing.
+  window.showUpdate = (text, working) => { $('update').textContent = text; $('update').disabled = working; };
+  $('update').onclick = () => window.AndroidSaver.checkUpdate();
   if (window.AndroidSaver?.version) { $('version').textContent = `Slimo ${window.AndroidSaver.version()}`; $('version').hidden = false; }
   layout(); totals();
 }

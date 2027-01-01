@@ -23,6 +23,8 @@ button:hover{background:var(--soft)}
 #top{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 0;position:sticky;top:0;z-index:2;background:var(--bg)}
 #top img{border-radius:9px}#top strong{flex:1;font-size:20px;font-weight:500}
 #clear{color:var(--dim)}
+#update{min-height:44px;padding:0 16px;font-size:15px;font-variant-numeric:tabular-nums}
+#update:disabled{background:var(--soft);color:var(--dim)}
 
 /* the folding page */
 #show{display:flex;flex-direction:column;gap:16px;padding:8px 0 16px}

@@ -32,6 +32,8 @@ button:hover{background:var(--soft)}
 #top{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 0;position:sticky;top:0;z-index:2;background:var(--bg)}
 #top img{border-radius:9px}#top strong{flex:1;font-size:20px;font-weight:500}
 #clear{color:var(--dim)}
+#update{min-height:44px;padding:0 16px;font-size:15px;font-variant-numeric:tabular-nums}
+#update:disabled{background:var(--soft);color:var(--dim)}
 
 /* the folding page */
 #show{display:flex;flex-direction:column;gap:16px;padding:8px 0 16px}
@@ -142,6 +144,7 @@ body:not(.has) h1{font-size:44px;line-height:48px}
 <main>
   <header id="top">
     <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHRpdGxlPlNsaW1vPC90aXRsZT4KICA8IS0tIEEgcGFnZSBmb2xkaW5nIGZsYXQgbGlrZSBhbiBhY2NvcmRpb246IGVhY2ggZm9sZCBpcyB0aGlubmVyIHRoYW4gdGhlIG9uZSBhYm92ZS4gLS0+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwZjhmN2UiLz4KICA8cGF0aCBmaWxsPSIjZmZmIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0xMCw4SDQyTDQ0LDE2SDUwTDU0LDI3SDE2Wk0xOCwxM0wxOSwxNS42SDM2LjlMMzYsMTNaTTIwLDE5TDIxLDIxLjZINDUuOUw0NSwxOVpNMTAsMzlINDhMNTQsNDYuNUgxNlpNMTAsNTEuNUg0OEw1NCw1NUgxNloiLz4KICA8cGF0aCBmaWxsPSIjOWZlM2Q4IiBkPSJNNDIsOEw0NCwxNkg1MFpNMTYsMjdINTRMNDgsMzlIMTBaTTE2LDQ2LjVINTRMNDgsNTEuNUgxMFoiLz4KPC9zdmc+Cg==" alt="" width="36" height="36"><strong>Slimo</strong>
+    <button id="update" type="button" class="tonal" hidden>Check for update</button>
     <button id="clear" type="button" hidden>Remove all</button>
     <label for="pick" id="more" class="tonal" hidden><svg class="i"><use href="#i-add"/></svg>Add</label>
   </header>
@@ -864,6 +867,7 @@ self.COMPRESSOR_ENGINE = function () {
     document.body.classList.toggle('has', any);
     $('list').hidden = $('clear').hidden = $('more').hidden = !any;
     $('choose').hidden = $('safe').hidden = any;
+    $('update').hidden = any || !window.AndroidSaver?.checkUpdate; // the web version is always the newest
   }
 
   function summary(it) {
@@ -1076,6 +1080,9 @@ self.COMPRESSOR_ENGINE = function () {
   addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; document.body.classList.remove('over'); add([...e.dataTransfer.files]); });
   addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (f.length) { e.preventDefault(); add(f); } });
 
+  // The Android app calls this to show what the updater is doing.
+  window.showUpdate = (text, working) => { $('update').textContent = text; $('update').disabled = working; };
+  $('update').onclick = () => window.AndroidSaver.checkUpdate();
   if (window.AndroidSaver?.version) { $('version').textContent = `Slimo ${window.AndroidSaver.version()}`; $('version').hidden = false; }
   layout(); totals();
 }

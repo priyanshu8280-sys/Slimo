@@ -51,7 +51,12 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(night ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
     }
 
-    @Override protected void onStart() { super.onStart(); Updater.check(this); }
+    @Override protected void onStart() { super.onStart(); Updater.opened(this, picking != null); }
+
+    /** Shows what the updater is doing on the page's own button. */
+    void updateLabel(String text, boolean working) {
+        if (web != null) web.evaluateJavascript("window.showUpdate&&showUpdate(" + org.json.JSONObject.quote(text) + "," + working + ")", null);
+    }
 
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); paint(); }
 
@@ -65,6 +70,7 @@ public class MainActivity extends Activity {
         s.setBlockNetworkLoads(true); // the page that handles files has no internet access; only Updater does
         web.addJavascriptInterface(new Saver(), "AndroidSaver");
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView v, String url) { Updater.showLabel(); }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 if (!HOST.equals(u.getHost())) return null;
@@ -118,7 +124,7 @@ public class MainActivity extends Activity {
                 closed -> { if (!"true".equals(closed)) moveTaskToBack(true); });
     }
 
-    @Override protected void onDestroy() { frame.removeAllViews(); web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { Updater.closed(this); frame.removeAllViews(); web.destroy(); super.onDestroy(); }
 
     private void toast(String text) { runOnUiThread(() -> Toast.makeText(this, text, Toast.LENGTH_LONG).show()); }
 
@@ -127,6 +133,7 @@ public class MainActivity extends Activity {
         private Uri uri;
         private OutputStream out;
 
+        @JavascriptInterface public void checkUpdate() { runOnUiThread(() -> Updater.check(true, false)); }
         @JavascriptInterface public String version() {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
             catch (android.content.pm.PackageManager.NameNotFoundException e) { return ""; }
